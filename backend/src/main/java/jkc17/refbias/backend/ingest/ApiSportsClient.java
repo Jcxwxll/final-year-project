@@ -56,4 +56,29 @@ public class ApiSportsClient {
                 .retrieve()
                 .body(JsonNode.class);
     }
+
+    public JsonNode getFixtureEvents(long fixtureId) {
+        String path = UriComponentsBuilder.fromPath("/fixtures/events")
+                .queryParam("fixture", fixtureId)
+                .build()
+                .toUriString();
+
+        return restClient.get()
+                .uri(path)
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
+    public JsonNode getFixtureStatistics(long fixtureId) {
+        String path = UriComponentsBuilder.fromPath("/fixtures/statistics")
+                .queryParam("fixture", fixtureId)
+                .build()
+                .toUriString();
+
+        return restClient.get()
+                .uri(path)
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
 }
