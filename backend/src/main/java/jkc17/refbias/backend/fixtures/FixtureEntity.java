@@ -2,6 +2,7 @@ package jkc17.refbias.backend.fixtures;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "fixtures")
@@ -17,6 +18,15 @@ public class FixtureEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "kickoff")
+    private OffsetDateTime kickoff;
+
+    @Column(name = "league_id")
+    private Integer leagueId;
+
+    @Column(name = "season")
+    private Integer season;
+
     @PrePersist
     @PreUpdate
     void touch() {
@@ -30,4 +40,14 @@ public class FixtureEntity {
     public void setReferee(String referee) { this.referee = referee; }
 
     public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    public OffsetDateTime getKickoff() { return kickoff; }
+    public void setKickoff(OffsetDateTime kickoff) { this.kickoff = kickoff; }
+
+    public Integer getLeagueId() { return leagueId; }
+    public void setLeagueId(Integer leagueId) { this.leagueId = leagueId; }
+
+    public Integer getSeason() { return season; }
+    public void setSeason(Integer season) { this.season = season; }
 }

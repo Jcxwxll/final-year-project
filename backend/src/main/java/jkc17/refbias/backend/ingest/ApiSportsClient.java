@@ -7,6 +7,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.JsonNode;
 
+import java.time.LocalDate;
+
 @Component
 public class ApiSportsClient {
 
@@ -32,6 +34,22 @@ public class ApiSportsClient {
                 .queryParam("id", fixtureId)
                 .build()
                 .toUriString();
+
+        return restClient.get()
+                .uri(path)
+                .retrieve()
+                .body(JsonNode.class);
+    }
+
+    public JsonNode getFixturesByDate(LocalDate date, Integer league, Integer season, String timezone) {
+        var b = UriComponentsBuilder.fromPath("/fixtures")
+                .queryParam("date", date.toString());
+
+        if (league != null) b.queryParam("league", league);
+        if (season != null) b.queryParam("season", season);
+        if (timezone != null && !timezone.isBlank()) b.queryParam("timezone", timezone);
+
+        String path = b.build().toUriString();
 
         return restClient.get()
                 .uri(path)
