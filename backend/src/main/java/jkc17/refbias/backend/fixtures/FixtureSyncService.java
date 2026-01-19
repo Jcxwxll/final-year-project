@@ -5,37 +5,59 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 
+import java.time.OffsetDateTime;
+
 @Service
 public class FixtureSyncService {
 
     private final ApiSportsClient api;
     private final FixtureRepository repo;
 
-    public FixtureSyncService(ApiSportsClient api, FixtureRepository repo) {
+    private final RefereeService refereeService;
+
+    public FixtureSyncService(ApiSportsClient api, FixtureRepository repo, RefereeService refereeService) {
         this.api = api;
         this.repo = repo;
+        this.refereeService = refereeService;
     }
+
 
     @Transactional
     public FixtureEntity syncFixture(long fixtureId) {
         JsonNode root = api.getFixtureById(fixtureId);
 
-        JsonNode first = root.path("response").isArray() && root.path("response").size() > 0
-                ? root.path("response").get(0)
-                : null;
-
-        if (first == null) {
-            throw new IllegalArgumentException("No fixture found for id " + fixtureId);
+        JsonNode response = root.path("response");
+        if (!response.isArray() || response.size() == 0) {
+            throw new IllegalStateException("No fixture found in API response for fixtureId=" + fixtureId);
         }
 
-        long id = first.path("fixture").path("id").asLong();
-        JsonNode refNode = first.path("fixture").path("referee");
-        String referee = (refNode.isNull() ? null : refNode.asText());
+        JsonNode item = response.get(0);
 
-        FixtureEntity entity = new FixtureEntity();
-        entity.setFixtureId(id);
-        entity.setReferee(referee);
+        FixtureEntity fixture = repo.findById(fixtureId)
+                .orElseGet(() -> {
+                    FixtureEntity f = new FixtureEntity();
+                    f.setFixtureId(fixtureId);
+                    return f;
+                });
 
-        return repo.save(entity); // upsert (because fixture_id is PK)
+        String refereeName = item.path("fixture").path("referee").isNull()
+                ? null
+                : item.path("fixture").path("referee").asText();
+
+        fixture.setReferee(refereeName);
+        fixture.setRefereeId(refereeService.getOrCreateId(refereeName));
+
+        String kickoffStr = item.path("fixture").path("date").asText(null);
+        fixture.setKickoff(kickoffStr == null ? null : OffsetDateTime.parse(kickoffStr));
+
+        fixture.setLeagueId(item.path("league").path("id").isMissingNode() ? null : item.path("league").path("id").asInt());
+        fixture.setSeason(item.path("league").path("season").isMissingNode() ? null : item.path("league").path("season").asInt());
+
+        fixture.setHomeTeamId(item.path("teams").path("home").path("id").isMissingNode() ? null : item.path("teams").path("home").path("id").asInt());
+        fixture.setAwayTeamId(item.path("teams").path("away").path("id").isMissingNode() ? null : item.path("teams").path("away").path("id").asInt());
+        fixture.setHomeTeamName(item.path("teams").path("home").path("name").asText(null));
+        fixture.setAwayTeamName(item.path("teams").path("away").path("name").asText(null));
+
+        return repo.save(fixture);
     }
 }

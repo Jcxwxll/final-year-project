@@ -1,6 +1,7 @@
 package jkc17.refbias.backend.fixtures;
 
 import jakarta.persistence.*;
+
 import java.time.Instant;
 import java.time.OffsetDateTime;
 
@@ -27,6 +28,22 @@ public class FixtureEntity {
     @Column(name = "season")
     private Integer season;
 
+    // NEW: home/away teams
+    @Column(name = "home_team_id")
+    private Integer homeTeamId;
+
+    @Column(name = "away_team_id")
+    private Integer awayTeamId;
+
+    @Column(name = "home_team_name")
+    private String homeTeamName;
+
+    @Column(name = "away_team_name")
+    private String awayTeamName;
+
+    @Column(name = "referee_id")
+    private Long refereeId;
+
     @PrePersist
     @PreUpdate
     void touch() {
@@ -50,4 +67,19 @@ public class FixtureEntity {
 
     public Integer getSeason() { return season; }
     public void setSeason(Integer season) { this.season = season; }
+
+    public Integer getHomeTeamId() { return homeTeamId; }
+    public void setHomeTeamId(Integer homeTeamId) { this.homeTeamId = homeTeamId; }
+
+    public Integer getAwayTeamId() { return awayTeamId; }
+    public void setAwayTeamId(Integer awayTeamId) { this.awayTeamId = awayTeamId; }
+
+    public String getHomeTeamName() { return homeTeamName; }
+    public void setHomeTeamName(String homeTeamName) { this.homeTeamName = homeTeamName; }
+
+    public String getAwayTeamName() { return awayTeamName; }
+    public void setAwayTeamName(String awayTeamName) { this.awayTeamName = awayTeamName; }
+
+    public Long getRefereeId() { return refereeId; }
+    public void setRefereeId(Long refereeId) { this.refereeId = refereeId; }
 }

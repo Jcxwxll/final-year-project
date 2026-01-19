@@ -16,16 +16,20 @@ public class FixtureBulkSyncService {
     private final ApiSportsClient api;
     private final FixtureRepository repo;
 
-    public FixtureBulkSyncService(ApiSportsClient api, FixtureRepository repo) {
+    private final RefereeService refereeService;
+
+    public FixtureBulkSyncService(ApiSportsClient api, FixtureRepository repo, RefereeService refereeService) {
         this.api = api;
         this.repo = repo;
+        this.refereeService = refereeService;
     }
+
 
     @Transactional
     public BulkSyncResult syncByDate(LocalDate date, Integer league, Integer season, String timezone) {
 
         JsonNode root = api.getFixturesByDate(date, league, season, timezone);
-        
+
         JsonNode errors = root.path("errors");
         if (errors != null && errors.isObject() && errors.size() > 0) {
             throw new IllegalStateException("API errors: " + errors.toString());
@@ -39,11 +43,17 @@ public class FixtureBulkSyncService {
                     ? null
                     : item.path("fixture").path("referee").asText();
 
+
             String kickoffStr = item.path("fixture").path("date").asText(null);
             OffsetDateTime kickoff = kickoffStr == null ? null : OffsetDateTime.parse(kickoffStr);
 
             Integer leagueId = item.path("league").path("id").isMissingNode() ? null : item.path("league").path("id").asInt();
             Integer seasonYear = item.path("league").path("season").isMissingNode() ? null : item.path("league").path("season").asInt();
+
+            Integer homeTeamId = item.path("teams").path("home").path("id").isMissingNode() ? null : item.path("teams").path("home").path("id").asInt();
+            Integer awayTeamId = item.path("teams").path("away").path("id").isMissingNode() ? null : item.path("teams").path("away").path("id").asInt();
+            String homeTeamName = item.path("teams").path("home").path("name").asText(null);
+            String awayTeamName = item.path("teams").path("away").path("name").asText(null);
 
             FixtureEntity e = new FixtureEntity();
             e.setFixtureId(fixtureId);
@@ -51,6 +61,12 @@ public class FixtureBulkSyncService {
             e.setKickoff(kickoff);
             e.setLeagueId(leagueId);
             e.setSeason(seasonYear);
+            e.setHomeTeamId(homeTeamId);
+            e.setAwayTeamId(awayTeamId);
+            e.setHomeTeamName(homeTeamName);
+            e.setAwayTeamName(awayTeamName);
+            e.setReferee(referee);
+            e.setRefereeId(refereeService.getOrCreateId(referee));
 
             batch.add(e);
         }
