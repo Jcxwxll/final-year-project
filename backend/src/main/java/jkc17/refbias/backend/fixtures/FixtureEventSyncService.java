@@ -33,12 +33,12 @@ public class FixtureEventSyncService {
 
             e.setElapsed(item.path("time").path("elapsed").isMissingNode() ? null : item.path("time").path("elapsed").asInt());
             e.setExtra(item.path("time").path("extra").isNull() ? null : item.path("time").path("extra").asInt());
-
-            e.setTeamId(item.path("team").path("id").isMissingNode() ? null : item.path("team").path("id").asInt());
-            e.setPlayerId(item.path("player").path("id").isMissingNode() ? null : item.path("player").path("id").asInt());
+            JsonNode teamIdNode = item.path("team").path("id");
+            e.setAssistId(teamIdNode.isMissingNode() || teamIdNode.isNull() ? null : teamIdNode.asInt());
+            JsonNode playerIdNode = item.path("player").path("id");
+            e.setAssistId(playerIdNode.isMissingNode() || playerIdNode.isNull() ? null : playerIdNode.asInt());
             JsonNode assistIdNode = item.path("assist").path("id");
-            e.setAssistId(item.path("assist").path("id").isMissingNode() ? null : item.path("assist").path("id").asInt());
-
+            e.setAssistId(assistIdNode.isMissingNode() || assistIdNode.isNull() ? null : assistIdNode.asInt());
             e.setType(item.path("type").asText(null));
             e.setDetail(item.path("detail").asText(null));
             e.setComments(item.path("comments").isNull() ? null : item.path("comments").asText());

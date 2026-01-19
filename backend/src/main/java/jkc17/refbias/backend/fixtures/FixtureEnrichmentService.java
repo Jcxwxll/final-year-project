@@ -34,7 +34,6 @@ public class FixtureEnrichmentService {
 
     @Transactional
     public BulkEnrichResult enrichByDate(LocalDate date, Integer league, Integer season) {
-        // assumes kickoff stored in UTC like "2026-01-04T15:00:00Z"
         OffsetDateTime from = date.atStartOfDay().atOffset(ZoneOffset.UTC);
         OffsetDateTime to = date.plusDays(1).atStartOfDay().atOffset(ZoneOffset.UTC);
 

@@ -19,32 +19,32 @@ public class FixtureController {
     private final FixtureRepository repo;
     private final FixtureBulkSyncService bulk;
 
+    private final FixtureEnrichmentService enrich;
+
     private final FixtureEventSyncService eventSync;
     private final FixtureEventRepository eventRepo;
 
     private final FixtureStatsSyncService statSync;
     private final FixtureTeamStatRepository statRepo;
 
-    private final FixtureEnrichmentService enrich;
-
     public FixtureController(
             FixtureSyncService sync,
             FixtureRepository repo,
             FixtureBulkSyncService bulk,
+            FixtureEnrichmentService enrich,
             FixtureEventSyncService eventSync,
             FixtureEventRepository eventRepo,
             FixtureStatsSyncService statSync,
-            FixtureTeamStatRepository statRepo,
-            FixtureEnrichmentService enrich
+            FixtureTeamStatRepository statRepo
     ) {
         this.sync = sync;
         this.repo = repo;
         this.bulk = bulk;
+        this.enrich = enrich;
         this.eventSync = eventSync;
         this.eventRepo = eventRepo;
         this.statSync = statSync;
         this.statRepo = statRepo;
-        this.enrich = enrich;
     }
 
     // Pull from API and store in DB (single fixture)
@@ -75,15 +75,54 @@ public class FixtureController {
         return repo.findByUpdatedAtBeforeOrderByUpdatedAtDesc(before, pageable);
     }
 
-    // Bulk sync fixtures by date
+    // Bulk sync fixtures by date (DEFAULT workflow now sync + enrich)
     @PostMapping("/sync")
-    public FixtureBulkSyncService.BulkSyncResult syncByDate(
+    public BulkSyncAndEnrichResult syncByDate(
             @RequestParam LocalDate date,
             @RequestParam(required = false) Integer league,
             @RequestParam(required = false) Integer season,
-            @RequestParam(required = false, defaultValue = "Europe/London") String timezone
+            @RequestParam(required = false, defaultValue = "Europe/London") String timezone,
+            @RequestParam(required = false, defaultValue = "true") boolean doEnrich
     ) {
-        return bulk.syncByDate(date, league, season, timezone);
+        var syncResult = bulk.syncByDate(date, league, season, timezone);
+
+        if (!doEnrich) {
+            return new BulkSyncAndEnrichResult(
+                    date, league, season, timezone,
+                    syncResult.upserted(),
+                    0, 0, 0
+            );
+        }
+
+        var enrichResult = enrich.enrichByDate(date, league, season);
+
+        return new BulkSyncAndEnrichResult(
+                date, league, season, timezone,
+                syncResult.upserted(),
+                enrichResult.fixturesEnriched(),
+                enrichResult.eventsUpserted(),
+                enrichResult.statsUpserted()
+        );
+    }
+
+    // enrich only (by date)
+// enrich only (by date)
+    @PostMapping("/enrich")
+    public FixtureEnrichmentService.BulkEnrichResult enrichByDate(
+            @RequestParam LocalDate date,
+            @RequestParam(required = false) Integer league,
+            @RequestParam(required = false) Integer season
+    ) {
+        return enrich.enrichByDate(date, league, season);
+    }
+
+
+    // enrich only (single fixture)
+    @PostMapping("/{id}/enrich")
+    public Map<String, Object> enrichFixture(@PathVariable long id) {
+        int events = eventSync.syncEvents(id);
+        int stats = statSync.syncStats(id);
+        return Map.of("fixtureId", id, "eventsUpserted", events, "statsUpserted", stats);
     }
 
     // -------- EVENTS --------
@@ -116,17 +155,14 @@ public class FixtureController {
         return statRepo.findByFixtureId(id);
     }
 
-    @PostMapping("/{id}/enrich")
-    public FixtureEnrichmentService.EnrichResult enrichOne(@PathVariable long id) {
-        return enrich.enrichFixture(id);
-    }
-
-    @PostMapping("/enrich")
-    public FixtureEnrichmentService.BulkEnrichResult enrichByDate(
-            @RequestParam LocalDate date,
-            @RequestParam(required = false) Integer league,
-            @RequestParam(required = false) Integer season
-    ) {
-        return enrich.enrichByDate(date, league, season);
-    }
+    public record BulkSyncAndEnrichResult(
+            LocalDate date,
+            Integer league,
+            Integer season,
+            String timezone,
+            int fixturesUpserted,
+            int fixturesEnriched,
+            int eventsUpserted,
+            int statsUpserted
+    ) {}
 }

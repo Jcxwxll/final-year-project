@@ -25,8 +25,7 @@ public class FixtureBulkSyncService {
     public BulkSyncResult syncByDate(LocalDate date, Integer league, Integer season, String timezone) {
 
         JsonNode root = api.getFixturesByDate(date, league, season, timezone);
-
-        // If the API returns errors, fail loudly so you see it immediately
+        
         JsonNode errors = root.path("errors");
         if (errors != null && errors.isObject() && errors.size() > 0) {
             throw new IllegalStateException("API errors: " + errors.toString());
