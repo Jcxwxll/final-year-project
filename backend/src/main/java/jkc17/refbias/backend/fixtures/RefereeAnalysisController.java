@@ -13,7 +13,7 @@ public class RefereeAnalysisController {
     private final RefereeAnalysisService service;
     private final RefereeRepository refereeRepo;
 
-    public record RefereeSummary(Long id, String name) {}
+    public record RefereeSummary(Long id, String name, String country) {}
 
     public RefereeAnalysisController(RefereeAnalysisService service, RefereeRepository refereeRepo) {
         this.service = service;
@@ -24,7 +24,7 @@ public class RefereeAnalysisController {
     @GetMapping("/referees")
     public List<RefereeSummary> referees() {
         return refereeRepo.findAll().stream()
-                .map(r -> new RefereeSummary(r.getId(), r.getName()))
+                .map(r -> new RefereeSummary(r.getId(), r.getName(), r.getCountry()))
                 .toList();
     }
 

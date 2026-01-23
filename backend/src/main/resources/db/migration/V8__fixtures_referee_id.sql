@@ -1,4 +1,3 @@
--- Add referee_id FK on fixtures
 
 ALTER TABLE fixtures
     ADD COLUMN IF NOT EXISTS referee_id BIGINT;
