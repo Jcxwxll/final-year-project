@@ -1,3 +1,4 @@
+-- Add home/away team info to fixtures
 alter table fixtures
     add column if not exists home_team_id int,
     add column if not exists away_team_id int,
