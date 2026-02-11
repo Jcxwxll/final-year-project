@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { syncByDateRange } from '../api/fixtures'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { syncByDateRange, getSyncRuns, type SyncRun } from '../api/fixtures'
 import { getLeagues, getSeasons } from '../api/referee'
 import { useAuth } from '../context/AuthContext'
 
@@ -8,10 +8,27 @@ function todayISO() {
     return new Date().toISOString().slice(0, 10)
 }
 
+function formatTimestamp(iso: string) {
+    const d = new Date(iso)
+    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+        + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+}
+
+function durationStr(start: string, end: string) {
+    const ms = new Date(end).getTime() - new Date(start).getTime()
+    const secs = Math.round(ms / 1000)
+    if (secs < 60) return `${secs}s`
+    const mins = Math.floor(secs / 60)
+    const remainSecs = secs % 60
+    return `${mins}m ${remainSecs}s`
+}
+
 export default function AdminDashboard() {
     const { user } = useAuth()
+    const queryClient = useQueryClient()
     const leaguesQ = useQuery({ queryKey: ['leagues'], queryFn: getLeagues })
     const seasonsQ = useQuery({ queryKey: ['seasons'], queryFn: getSeasons })
+    const runsQ = useQuery({ queryKey: ['syncRuns'], queryFn: () => getSyncRuns(50) })
 
     const [fromDate, setFromDate] = useState(todayISO())
     const [toDate, setToDate] = useState(todayISO())
@@ -31,7 +48,14 @@ export default function AdminDashboard() {
         [fromDate, toDate, league, season, doEnrich]
     )
 
-    const m = useMutation({ mutationFn: () => syncByDateRange(params) })
+    const m = useMutation({
+        mutationFn: () => syncByDateRange(params),
+        onSettled: () => {
+            queryClient.invalidateQueries({ queryKey: ['syncRuns'] })
+            queryClient.invalidateQueries({ queryKey: ['leagues'] })
+            queryClient.invalidateQueries({ queryKey: ['seasons'] })
+        },
+    })
 
     function reset() {
         setFromDate(todayISO())
@@ -50,6 +74,15 @@ export default function AdminDashboard() {
     }, [fromDate, toDate])
 
     const rangeValid = dayCount > 0 && dayCount <= 90
+
+    // Build league name lookup from fetched leagues
+    const leagueNames = useMemo(() => {
+        const map = new Map<number, string>()
+        for (const l of leaguesQ.data ?? []) {
+            map.set(l.id, l.name)
+        }
+        return map
+    }, [leaguesQ.data])
 
     return (
         <div>
@@ -109,7 +142,7 @@ export default function AdminDashboard() {
                                 />
                             </label>
                             <label className="field">
-                                <span>Season (optional)</span>
+                                <span>Season</span>
                                 <select value={season} onChange={(e) => setSeason(e.target.value)}>
                                     <option value="">Select a season…</option>
                                     {(seasonsQ.data ?? []).map((s) => (
@@ -181,7 +214,7 @@ export default function AdminDashboard() {
                     </div>
                 </div>
 
-                {/* Right: Results */}
+                {/* Right: Latest run result */}
                 <div className="card">
                     <div className="card-header">
                         <h2>Latest Run</h2>
@@ -222,26 +255,83 @@ export default function AdminDashboard() {
                                     <Stat label="Events Upserted" value={m.data.eventsUpserted} />
                                     <Stat label="Stats Upserted" value={m.data.statsUpserted} />
                                 </div>
-
-                                <div style={{
-                                    marginTop: '1.25rem',
-                                    padding: '1rem',
-                                    background: 'var(--bg-secondary)',
-                                    borderRadius: '10px',
-                                    border: '1px solid var(--border-subtle)',
-                                }}>
-                                    <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                                        What's next
-                                    </div>
-                                    <div style={{ marginTop: '0.5rem', fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                                        Head to the <strong style={{ color: 'var(--text-primary)' }}>Referee League Table</strong> to
-                                        explore the synced data. Already-synced fixtures are safely updated without duplication.
-                                    </div>
-                                </div>
                             </div>
                         )}
                     </div>
                 </div>
+            </div>
+
+            {/* Run History */}
+            <div className="card" style={{ marginTop: '1.5rem' }}>
+                <div className="card-header">
+                    <h2>Sync History</h2>
+                    {runsQ.isFetching && (
+                        <span style={{ fontSize: '0.6875rem', color: 'var(--accent)' }}>
+                            Refreshing…
+                        </span>
+                    )}
+                </div>
+
+                {runsQ.isLoading && <div className="empty-state">Loading history…</div>}
+
+                {runsQ.data && runsQ.data.length === 0 && (
+                    <div className="empty-state">No sync runs recorded yet.</div>
+                )}
+
+                {runsQ.data && runsQ.data.length > 0 && (
+                    <div className="data-table-wrap" style={{ maxHeight: '400px' }}>
+                        <table className="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Status</th>
+                                    <th>Date Range</th>
+                                    <th>League</th>
+                                    <th>Season</th>
+                                    <th className="num">Days</th>
+                                    <th className="num">Fixtures</th>
+                                    <th className="num">Events</th>
+                                    <th className="num">Stats</th>
+                                    <th>Duration</th>
+                                    <th>Run At</th>
+                                    <th>By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {runsQ.data.map((run: SyncRun) => (
+                                    <tr key={run.id}>
+                                        <td>
+                                            <span className={`status-badge ${run.status === 'SUCCESS' ? 'success' : 'error'}`}>
+                                                {run.status === 'SUCCESS' ? '✓' : '✗'}
+                                            </span>
+                                        </td>
+                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                            {run.fromDate === run.toDate
+                                                ? run.fromDate
+                                                : `${run.fromDate} → ${run.toDate}`}
+                                        </td>
+                                        <td>
+                                            {run.leagueId
+                                                ? leagueNames.get(run.leagueId) ?? String(run.leagueId)
+                                                : '—'}
+                                        </td>
+                                        <td className="num">{run.season ?? '—'}</td>
+                                        <td className="num">{run.daysProcessed}</td>
+                                        <td className="num">{run.fixturesUpserted}</td>
+                                        <td className="num">{run.eventsUpserted}</td>
+                                        <td className="num">{run.statsUpserted}</td>
+                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                            {durationStr(run.startedAt, run.finishedAt)}
+                                        </td>
+                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                            {formatTimestamp(run.finishedAt)}
+                                        </td>
+                                        <td>{run.triggeredBy ?? '—'}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </div>
         </div>
     )

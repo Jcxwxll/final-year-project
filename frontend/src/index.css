@@ -503,6 +503,25 @@
   letter-spacing: 0.01em;
 }
 
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.status-badge.success {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+.status-badge.error {
+  background: var(--danger-dim);
+  color: var(--danger);
+}
+
 /* ===== SORT SELECT ===== */
 .sort-control {
   display: flex;

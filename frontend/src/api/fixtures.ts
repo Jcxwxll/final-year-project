@@ -59,3 +59,25 @@ export async function syncByDateRange(params: {
 
     return api<RangeSyncResult>(`/api/fixtures/sync-range?${qp.toString()}`, { method: 'POST' })
 }
+
+export type SyncRun = {
+    id: number
+    fromDate: string
+    toDate: string
+    leagueId: number | null
+    season: number | null
+    daysProcessed: number
+    fixturesUpserted: number
+    fixturesEnriched: number
+    eventsUpserted: number
+    statsUpserted: number
+    status: string
+    errorMessage: string | null
+    startedAt: string
+    finishedAt: string
+    triggeredBy: string | null
+}
+
+export function getSyncRuns(limit = 50) {
+    return api<SyncRun[]>(`/api/fixtures/sync-runs?limit=${limit}`)
+}

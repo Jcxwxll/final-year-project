@@ -4,6 +4,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -26,6 +27,7 @@ public class FixtureController {
 
     private final FixtureStatsSyncService statSync;
     private final FixtureTeamStatRepository statRepo;
+    private final SyncRunRepository syncRunRepo;
 
     public FixtureController(
             FixtureSyncService sync,
@@ -35,7 +37,8 @@ public class FixtureController {
             FixtureEventSyncService eventSync,
             FixtureEventRepository eventRepo,
             FixtureStatsSyncService statSync,
-            FixtureTeamStatRepository statRepo
+            FixtureTeamStatRepository statRepo,
+            SyncRunRepository syncRunRepo
     ) {
         this.sync = sync;
         this.repo = repo;
@@ -45,6 +48,7 @@ public class FixtureController {
         this.eventRepo = eventRepo;
         this.statSync = statSync;
         this.statRepo = statRepo;
+        this.syncRunRepo = syncRunRepo;
     }
 
     // Pull from API and store in DB (single fixture)
@@ -122,30 +126,66 @@ public class FixtureController {
             throw new IllegalArgumentException("Date range must not exceed 90 days");
         }
 
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        Instant startedAt = Instant.now();
+
+        SyncRunEntity run = new SyncRunEntity();
+        run.setFromDate(fromDate);
+        run.setToDate(toDate);
+        run.setLeagueId(league);
+        run.setSeason(season);
+        run.setStartedAt(startedAt);
+        run.setTriggeredBy(username);
+
         int totalFixtures = 0;
         int totalEnriched = 0;
         int totalEvents = 0;
         int totalStats = 0;
         int daysProcessed = 0;
 
-        for (LocalDate d = fromDate; !d.isAfter(toDate); d = d.plusDays(1)) {
-            var syncResult = bulk.syncByDate(d, league, season, timezone);
-            totalFixtures += syncResult.upserted();
+        try {
+            for (LocalDate d = fromDate; !d.isAfter(toDate); d = d.plusDays(1)) {
+                var syncResult = bulk.syncByDate(d, league, season, timezone);
+                totalFixtures += syncResult.upserted();
 
-            if (doEnrich) {
-                var enrichResult = enrich.enrichByDate(d, league, season);
-                totalEnriched += enrichResult.fixturesEnriched();
-                totalEvents += enrichResult.eventsUpserted();
-                totalStats += enrichResult.statsUpserted();
+                if (doEnrich) {
+                    var enrichResult = enrich.enrichByDate(d, league, season);
+                    totalEnriched += enrichResult.fixturesEnriched();
+                    totalEvents += enrichResult.eventsUpserted();
+                    totalStats += enrichResult.statsUpserted();
+                }
+
+                daysProcessed++;
             }
 
-            daysProcessed++;
+            run.setStatus("SUCCESS");
+        } catch (Exception e) {
+            run.setStatus("FAILED");
+            run.setErrorMessage(e.getMessage());
+            throw e;
+        } finally {
+            run.setDaysProcessed(daysProcessed);
+            run.setFixturesUpserted(totalFixtures);
+            run.setFixturesEnriched(totalEnriched);
+            run.setEventsUpserted(totalEvents);
+            run.setStatsUpserted(totalStats);
+            run.setFinishedAt(Instant.now());
+            syncRunRepo.save(run);
         }
 
         return new RangeSyncResult(
                 fromDate, toDate, league, season, timezone,
                 daysProcessed, totalFixtures, totalEnriched, totalEvents, totalStats
         );
+    }
+
+    // Sync run history
+    @GetMapping("/sync-runs")
+    public List<SyncRunEntity> syncRuns(
+            @RequestParam(defaultValue = "50") int limit
+    ) {
+        int safeLimit = Math.min(Math.max(limit, 1), 200);
+        return syncRunRepo.findAllByOrderByFinishedAtDesc(PageRequest.of(0, safeLimit));
     }
 
     public record RangeSyncResult(

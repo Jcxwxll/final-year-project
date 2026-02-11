@@ -75,6 +75,7 @@ public class SecurityConfig {
                         // Admin-only: sync/enrich operations
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/sync").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/sync-range").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/fixtures/sync-runs").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/enrich").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/*/sync").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/*/enrich").hasRole("ADMIN")
