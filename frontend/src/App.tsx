@@ -1,54 +1,105 @@
-import { Routes, Route, Navigate, NavLink } from 'react-router-dom'
+import { Routes, Route, Navigate, NavLink, Link } from 'react-router-dom'
+import { useAuth } from './context/AuthContext'
+import { RequireAdmin } from './components/ProtectedRoute'
 import AdminDashboard from './pages/AdminDashboard'
-import RefereeHub from './pages/RefereeHub' // (your merged page)
+import RefereeHub from './pages/RefereeHub'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import './App.css'
 
-function TabLink({ to, label }: { to: string; label: string }) {
+function Nav() {
+    const { user, logout } = useAuth()
+
     return (
-        <NavLink
-            to={to}
-            className={({ isActive }) =>
-                [
-                    'rounded-lg px-3 py-2 text-sm font-medium transition',
-                    isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
-                ].join(' ')
-            }
-        >
-            {label}
-        </NavLink>
+        <header className="app-header">
+            <div className="app-header-inner">
+                <Link to="/" className="app-logo">
+                    <div className="app-logo-icon">RB</div>
+                    <div className="app-logo-text">
+                        Ref<span>Bias</span>
+                    </div>
+                </Link>
+
+                <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <nav className="app-nav">
+                        <NavLink
+                            to="/"
+                            end
+                            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                        >
+                            Referee League Table
+                        </NavLink>
+                        {user?.role === 'ADMIN' && (
+                            <NavLink
+                                to="/admin"
+                                className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                            >
+                                Admin
+                            </NavLink>
+                        )}
+                    </nav>
+
+                    <div className="nav-user">
+                        {user ? (
+                            <>
+                                <span className="nav-user-name">{user.username}</span>
+                                {user.role === 'ADMIN' && (
+                                    <span className="nav-user-badge">Admin</span>
+                                )}
+                                <button onClick={logout} className="btn-logout">
+                                    Sign out
+                                </button>
+                            </>
+                        ) : (
+                            <Link to="/login" className="nav-link" style={{ marginLeft: 0 }}>
+                                Sign in
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </header>
     )
 }
 
 export default function App() {
+    const { loading } = useAuth()
+
+    if (loading) {
+        return <div className="loading-screen">Loading…</div>
+    }
+
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900">
-            <header className="border-b bg-white">
-                <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-                    <div className="flex items-center gap-3">
-                        <div className="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white font-semibold">
-                            RB
-                        </div>
-                        <div>
-                            <div className="text-lg font-semibold leading-5">RefBias Prototype</div>
-                            <div className="text-sm text-slate-500">Admin sync + referee analysis</div>
-                        </div>
-                    </div>
+        <div className="app-shell">
+            <Routes>
+                {/* Auth pages render without the main nav */}
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
 
-                    <nav className="flex items-center gap-2">
-                        <TabLink to="/admin" label="Admin" />
-                        <TabLink to="/referees-stats" label="Referees + Stats" />
-                    </nav>
-                </div>
-            </header>
-
-            <main className="mx-auto max-w-7xl px-6 py-6">
-                <Routes>
-                    <Route path="/" element={<Navigate to="/admin" replace />} />
-                    <Route path="/admin" element={<AdminDashboard />} />
-                    <Route path="/referees-stats" element={<RefereeHub />} />
-                </Routes>
-            </main>
+                {/* All other pages get the nav shell */}
+                <Route
+                    path="*"
+                    element={
+                        <>
+                            <Nav />
+                            <main className="app-main">
+                                <Routes>
+                                    <Route path="/" element={<RefereeHub />} />
+                                    <Route
+                                        path="/admin"
+                                        element={
+                                            <RequireAdmin>
+                                                <AdminDashboard />
+                                            </RequireAdmin>
+                                        }
+                                    />
+                                    <Route path="*" element={<Navigate to="/" replace />} />
+                                </Routes>
+                            </main>
+                        </>
+                    }
+                />
+            </Routes>
         </div>
     )
 }

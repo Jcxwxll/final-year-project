@@ -1,5 +1,6 @@
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(path, {
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         ...init,
     })
@@ -9,6 +10,5 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
         throw new Error(`${res.status} ${res.statusText}${text ? ` - ${text}` : ''}`)
     }
 
-    // some endpoints might return empty body
     return (await res.json()) as T
 }
