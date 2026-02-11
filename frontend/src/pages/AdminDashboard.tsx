@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { syncByDateRange } from '../api/fixtures'
+import { getLeagues, getSeasons } from '../api/referee'
 import { useAuth } from '../context/AuthContext'
 
 function todayISO() {
@@ -9,6 +10,9 @@ function todayISO() {
 
 export default function AdminDashboard() {
     const { user } = useAuth()
+    const leaguesQ = useQuery({ queryKey: ['leagues'], queryFn: getLeagues })
+    const seasonsQ = useQuery({ queryKey: ['seasons'], queryFn: getSeasons })
+
     const [fromDate, setFromDate] = useState(todayISO())
     const [toDate, setToDate] = useState(todayISO())
     const [league, setLeague] = useState<string>('')
@@ -37,7 +41,6 @@ export default function AdminDashboard() {
         setDoEnrich(true)
     }
 
-    // Calculate day count for the UI hint
     const dayCount = useMemo(() => {
         if (!fromDate || !toDate) return 0
         const from = new Date(fromDate)
@@ -89,19 +92,37 @@ export default function AdminDashboard() {
                                 />
                             </label>
                             <label className="field">
-                                <span>League</span>
+                                <span>League (optional)</span>
+                                <select value={league} onChange={(e) => setLeague(e.target.value)}>
+                                    <option value="">All Leagues</option>
+                                    {(leaguesQ.data ?? []).map((l) => (
+                                        <option key={l.id} value={l.id}>
+                                            {l.name}{l.country ? ` (${l.country})` : ''}
+                                        </option>
+                                    ))}
+                                </select>
                                 <input
                                     value={league}
                                     onChange={(e) => setLeague(e.target.value)}
-                                    placeholder="e.g. 39"
+                                    placeholder="Or enter code e.g. 39"
+                                    style={{ marginTop: '0.375rem' }}
                                 />
                             </label>
                             <label className="field">
-                                <span>Season</span>
+                                <span>Season (optional)</span>
+                                <select value={season} onChange={(e) => setSeason(e.target.value)}>
+                                    <option value="">Select a season…</option>
+                                    {(seasonsQ.data ?? []).map((s) => (
+                                        <option key={s.year} value={s.year}>
+                                            {s.label}
+                                        </option>
+                                    ))}
+                                </select>
                                 <input
                                     value={season}
                                     onChange={(e) => setSeason(e.target.value)}
-                                    placeholder="e.g. 2024"
+                                    placeholder="Or enter year e.g. 2024"
+                                    style={{ marginTop: '0.375rem' }}
                                 />
                             </label>
                         </div>

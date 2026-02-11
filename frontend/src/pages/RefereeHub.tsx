@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { getReferees, getRefereeStats, type RefereeStats, type RefereeSummary } from '../api/referee'
+import { getReferees, getRefereeStats, getLeagues, getSeasons, type RefereeStats, type RefereeSummary } from '../api/referee'
 
 type SortKey =
     | 'matches'
@@ -25,6 +25,8 @@ const sortLabels: Record<SortKey, string> = {
 
 export default function RefereeHub() {
     const refereesQ = useQuery({ queryKey: ['referees'], queryFn: getReferees })
+    const leaguesQ = useQuery({ queryKey: ['leagues'], queryFn: getLeagues })
+    const seasonsQ = useQuery({ queryKey: ['seasons'], queryFn: getSeasons })
 
     const [search, setSearch] = useState('')
     const [selectedRef, setSelectedRef] = useState<RefereeSummary | null>(null)
@@ -97,6 +99,20 @@ export default function RefereeHub() {
             setSortKey(key)
             setSortDir('desc')
         }
+    }
+
+    // Build active filter summary
+    const activeFilters: string[] = []
+    if (league) {
+        const l = leaguesQ.data?.find((x) => String(x.id) === league)
+        activeFilters.push(l ? l.name : `League ${league}`)
+    }
+    if (season) {
+        const s = seasonsQ.data?.find((x) => String(x.year) === season)
+        activeFilters.push(s ? s.label : `Season ${season}`)
+    }
+    if (fromDate || toDate) {
+        activeFilters.push([fromDate, toDate].filter(Boolean).join(' → '))
     }
 
     return (
@@ -216,18 +232,24 @@ export default function RefereeHub() {
                                     />
                                 </Field>
                                 <Field label="League">
-                                    <input
-                                        value={league}
-                                        onChange={(e) => setLeague(e.target.value)}
-                                        placeholder="e.g. 39"
-                                    />
+                                    <select value={league} onChange={(e) => setLeague(e.target.value)}>
+                                        <option value="">All Leagues</option>
+                                        {(leaguesQ.data ?? []).map((l) => (
+                                            <option key={l.id} value={l.id}>
+                                                {l.name}{l.country ? ` (${l.country})` : ''}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </Field>
                                 <Field label="Season">
-                                    <input
-                                        value={season}
-                                        onChange={(e) => setSeason(e.target.value)}
-                                        placeholder="e.g. 2024"
-                                    />
+                                    <select value={season} onChange={(e) => setSeason(e.target.value)}>
+                                        <option value="">All Seasons</option>
+                                        {(seasonsQ.data ?? []).map((s) => (
+                                            <option key={s.year} value={s.year}>
+                                                {s.label}
+                                            </option>
+                                        ))}
+                                    </select>
                                 </Field>
                                 <Field label="Limit">
                                     <input
@@ -236,6 +258,14 @@ export default function RefereeHub() {
                                     />
                                 </Field>
                             </div>
+
+                            {activeFilters.length > 0 && (
+                                <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                    {activeFilters.map((f, i) => (
+                                        <span key={i} className="filter-tag">{f}</span>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -277,10 +307,10 @@ export default function RefereeHub() {
                                                 Cards
                                             </SortTh>
                                             <SortTh active={sortKey === 'homeCards'} onClick={() => toggleSort('homeCards')}>
-                                                Home Cards
+                                                Home
                                             </SortTh>
                                             <SortTh active={sortKey === 'awayCards'} onClick={() => toggleSort('awayCards')}>
-                                                Away Cards
+                                                Away
                                             </SortTh>
                                             <SortTh active={sortKey === 'penalties'} onClick={() => toggleSort('penalties')}>
                                                 Pens

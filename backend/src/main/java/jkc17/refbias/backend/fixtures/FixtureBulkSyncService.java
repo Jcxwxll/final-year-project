@@ -15,13 +15,15 @@ public class FixtureBulkSyncService {
 
     private final ApiSportsClient api;
     private final FixtureRepository repo;
-
     private final RefereeService refereeService;
+    private final LeagueRepository leagueRepo;
 
-    public FixtureBulkSyncService(ApiSportsClient api, FixtureRepository repo, RefereeService refereeService) {
+    public FixtureBulkSyncService(ApiSportsClient api, FixtureRepository repo,
+                                   RefereeService refereeService, LeagueRepository leagueRepo) {
         this.api = api;
         this.repo = repo;
         this.refereeService = refereeService;
+        this.leagueRepo = leagueRepo;
     }
 
 
@@ -49,6 +51,21 @@ public class FixtureBulkSyncService {
 
             Integer leagueId = item.path("league").path("id").isMissingNode() ? null : item.path("league").path("id").asInt();
             Integer seasonYear = item.path("league").path("season").isMissingNode() ? null : item.path("league").path("season").asInt();
+
+            // Upsert league info
+            if (leagueId != null) {
+                String leagueName = item.path("league").path("name").asText(null);
+                String leagueCountry = item.path("league").path("country").asText(null);
+                String leagueLogo = item.path("league").path("logo").asText(null);
+                if (leagueName != null && !leagueRepo.existsById(leagueId)) {
+                    LeagueEntity le = new LeagueEntity();
+                    le.setLeagueId(leagueId);
+                    le.setName(leagueName);
+                    le.setCountry(leagueCountry);
+                    le.setLogoUrl(leagueLogo);
+                    leagueRepo.save(le);
+                }
+            }
 
             Integer homeTeamId = item.path("teams").path("home").path("id").isMissingNode() ? null : item.path("teams").path("home").path("id").asInt();
             Integer awayTeamId = item.path("teams").path("away").path("id").isMissingNode() ? null : item.path("teams").path("away").path("id").asInt();

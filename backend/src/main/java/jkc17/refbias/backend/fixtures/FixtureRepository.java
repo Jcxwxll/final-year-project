@@ -38,6 +38,9 @@ public interface FixtureRepository extends JpaRepository<FixtureEntity, Long> {
         """)
     List<String> findDistinctReferees();
 
+    @Query("select distinct f.season from FixtureEntity f where f.season is not null order by f.season desc")
+    List<Integer> findDistinctSeasons();
+
     interface RefereeAggregateRow {
         Long getRefereeId();
         String getRefereeName();

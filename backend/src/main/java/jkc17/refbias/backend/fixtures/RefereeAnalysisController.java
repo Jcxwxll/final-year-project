@@ -12,12 +12,35 @@ public class RefereeAnalysisController {
 
     private final RefereeAnalysisService service;
     private final RefereeRepository refereeRepo;
+    private final LeagueRepository leagueRepo;
+    private final FixtureRepository fixtureRepo;
 
     public record RefereeSummary(Long id, String name, String country) {}
+    public record LeagueOption(Integer id, String name, String country) {}
+    public record SeasonOption(Integer year, String label) {}
 
-    public RefereeAnalysisController(RefereeAnalysisService service, RefereeRepository refereeRepo) {
+    public RefereeAnalysisController(RefereeAnalysisService service, RefereeRepository refereeRepo,
+                                      LeagueRepository leagueRepo, FixtureRepository fixtureRepo) {
         this.service = service;
         this.refereeRepo = refereeRepo;
+        this.leagueRepo = leagueRepo;
+        this.fixtureRepo = fixtureRepo;
+    }
+
+    // Available leagues (from synced data)
+    @GetMapping("/leagues")
+    public List<LeagueOption> leagues() {
+        return leagueRepo.findAllOrdered().stream()
+                .map(l -> new LeagueOption(l.getLeagueId(), l.getName(), l.getCountry()))
+                .toList();
+    }
+
+    // Available seasons (from synced data)
+    @GetMapping("/seasons")
+    public List<SeasonOption> seasons() {
+        return fixtureRepo.findDistinctSeasons().stream()
+                .map(y -> new SeasonOption(y, y + "/" + String.format("%02d", (y + 1) % 100)))
+                .toList();
     }
 
     // List all referees (from referees table)

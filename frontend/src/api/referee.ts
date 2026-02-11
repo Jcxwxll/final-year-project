@@ -2,6 +2,9 @@ import { api } from './client'
 
 export type RefereeSummary = { id: number; name: string; country: string | null }
 
+export type LeagueOption = { id: number; name: string; country: string | null }
+export type SeasonOption = { year: number; label: string }
+
 export type RefereeStats = {
     refereeId: number
     refereeName: string
@@ -43,4 +46,12 @@ export function getRefereeStats(params: {
     if (params.limit != null) qp.set('limit', String(params.limit))
 
     return api<RefereeStats[]>(`/api/referee-analysis/stats?${qp.toString()}`)
+}
+
+export function getLeagues() {
+    return api<LeagueOption[]>('/api/referee-analysis/leagues')
+}
+
+export function getSeasons() {
+    return api<SeasonOption[]>('/api/referee-analysis/seasons')
 }
