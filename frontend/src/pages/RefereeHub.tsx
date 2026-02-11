@@ -277,10 +277,10 @@ export default function RefereeHub() {
                                                 Cards
                                             </SortTh>
                                             <SortTh active={sortKey === 'homeCards'} onClick={() => toggleSort('homeCards')}>
-                                                Home
+                                                Home Cards
                                             </SortTh>
                                             <SortTh active={sortKey === 'awayCards'} onClick={() => toggleSort('awayCards')}>
-                                                Away
+                                                Away Cards
                                             </SortTh>
                                             <SortTh active={sortKey === 'penalties'} onClick={() => toggleSort('penalties')}>
                                                 Pens

@@ -105,8 +105,63 @@ public class FixtureController {
         );
     }
 
+    // Bulk sync fixtures by date RANGE
+    @PostMapping("/sync-range")
+    public RangeSyncResult syncByDateRange(
+            @RequestParam LocalDate fromDate,
+            @RequestParam LocalDate toDate,
+            @RequestParam(required = false) Integer league,
+            @RequestParam(required = false) Integer season,
+            @RequestParam(required = false, defaultValue = "Europe/London") String timezone,
+            @RequestParam(required = false, defaultValue = "true") boolean doEnrich
+    ) {
+        if (toDate.isBefore(fromDate)) {
+            throw new IllegalArgumentException("toDate must not be before fromDate");
+        }
+        if (fromDate.until(toDate).getDays() > 90) {
+            throw new IllegalArgumentException("Date range must not exceed 90 days");
+        }
+
+        int totalFixtures = 0;
+        int totalEnriched = 0;
+        int totalEvents = 0;
+        int totalStats = 0;
+        int daysProcessed = 0;
+
+        for (LocalDate d = fromDate; !d.isAfter(toDate); d = d.plusDays(1)) {
+            var syncResult = bulk.syncByDate(d, league, season, timezone);
+            totalFixtures += syncResult.upserted();
+
+            if (doEnrich) {
+                var enrichResult = enrich.enrichByDate(d, league, season);
+                totalEnriched += enrichResult.fixturesEnriched();
+                totalEvents += enrichResult.eventsUpserted();
+                totalStats += enrichResult.statsUpserted();
+            }
+
+            daysProcessed++;
+        }
+
+        return new RangeSyncResult(
+                fromDate, toDate, league, season, timezone,
+                daysProcessed, totalFixtures, totalEnriched, totalEvents, totalStats
+        );
+    }
+
+    public record RangeSyncResult(
+            LocalDate fromDate,
+            LocalDate toDate,
+            Integer league,
+            Integer season,
+            String timezone,
+            int daysProcessed,
+            int fixturesUpserted,
+            int fixturesEnriched,
+            int eventsUpserted,
+            int statsUpserted
+    ) {}
+
     // enrich only (by date)
-// enrich only (by date)
     @PostMapping("/enrich")
     public FixtureEnrichmentService.BulkEnrichResult enrichByDate(
             @RequestParam LocalDate date,

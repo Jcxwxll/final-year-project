@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { syncByDate } from '../api/fixtures'
+import { syncByDateRange } from '../api/fixtures'
 import { useAuth } from '../context/AuthContext'
 
 function todayISO() {
@@ -9,30 +9,44 @@ function todayISO() {
 
 export default function AdminDashboard() {
     const { user } = useAuth()
-    const [date, setDate] = useState(todayISO())
+    const [fromDate, setFromDate] = useState(todayISO())
+    const [toDate, setToDate] = useState(todayISO())
     const [league, setLeague] = useState<string>('')
     const [season, setSeason] = useState<string>('')
     const [doEnrich, setDoEnrich] = useState(true)
 
     const params = useMemo(
         () => ({
-            date,
+            fromDate,
+            toDate,
             league: league ? Number(league) : undefined,
             season: season ? Number(season) : undefined,
             timezone: 'Europe/London',
             doEnrich,
         }),
-        [date, league, season, doEnrich]
+        [fromDate, toDate, league, season, doEnrich]
     )
 
-    const m = useMutation({ mutationFn: () => syncByDate(params) })
+    const m = useMutation({ mutationFn: () => syncByDateRange(params) })
 
     function reset() {
-        setDate(todayISO())
+        setFromDate(todayISO())
+        setToDate(todayISO())
         setLeague('')
         setSeason('')
         setDoEnrich(true)
     }
+
+    // Calculate day count for the UI hint
+    const dayCount = useMemo(() => {
+        if (!fromDate || !toDate) return 0
+        const from = new Date(fromDate)
+        const to = new Date(toDate)
+        const diff = Math.floor((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24)) + 1
+        return Math.max(0, diff)
+    }, [fromDate, toDate])
+
+    const rangeValid = dayCount > 0 && dayCount <= 90
 
     return (
         <div>
@@ -48,20 +62,34 @@ export default function AdminDashboard() {
                 {/* Left: Sync form */}
                 <div className="card">
                     <div className="card-header">
-                        <h2>Bulk Sync by Date</h2>
+                        <h2>Sync by Date Range</h2>
+                        {rangeValid && (
+                            <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
+                                {dayCount} {dayCount === 1 ? 'day' : 'days'} selected
+                            </span>
+                        )}
                     </div>
                     <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                         <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: '1fr 1fr' }}>
                             <label className="field">
-                                <span>Date</span>
+                                <span>From Date</span>
                                 <input
                                     type="date"
-                                    value={date}
-                                    onChange={(e) => setDate(e.target.value)}
+                                    value={fromDate}
+                                    onChange={(e) => setFromDate(e.target.value)}
                                 />
                             </label>
                             <label className="field">
-                                <span>League (optional)</span>
+                                <span>To Date</span>
+                                <input
+                                    type="date"
+                                    value={toDate}
+                                    min={fromDate}
+                                    onChange={(e) => setToDate(e.target.value)}
+                                />
+                            </label>
+                            <label className="field">
+                                <span>League</span>
                                 <input
                                     value={league}
                                     onChange={(e) => setLeague(e.target.value)}
@@ -69,7 +97,7 @@ export default function AdminDashboard() {
                                 />
                             </label>
                             <label className="field">
-                                <span>Season (optional)</span>
+                                <span>Season</span>
                                 <input
                                     value={season}
                                     onChange={(e) => setSeason(e.target.value)}
@@ -87,13 +115,31 @@ export default function AdminDashboard() {
                             Enrich data (events + stats)
                         </label>
 
+                        {!rangeValid && fromDate && toDate && (
+                            <div style={{
+                                background: 'var(--danger-dim)',
+                                color: 'var(--danger)',
+                                padding: '0.75rem 1rem',
+                                borderRadius: '8px',
+                                fontSize: '0.8125rem',
+                            }}>
+                                {dayCount === 0
+                                    ? 'To date must be on or after the from date.'
+                                    : 'Date range must not exceed 90 days.'}
+                            </div>
+                        )}
+
                         <div style={{ display: 'flex', gap: '0.75rem' }}>
                             <button
                                 onClick={() => m.mutate()}
-                                disabled={m.isPending}
+                                disabled={m.isPending || !rangeValid}
                                 className="btn btn-primary"
                             >
-                                {m.isPending ? 'Running…' : 'Sync fixtures'}
+                                {m.isPending
+                                    ? 'Syncing…'
+                                    : dayCount === 1
+                                        ? 'Sync 1 day'
+                                        : `Sync ${dayCount} days`}
                             </button>
                             <button onClick={reset} className="btn btn-secondary">
                                 Reset
@@ -123,22 +169,35 @@ export default function AdminDashboard() {
                         {!m.data && !m.isPending && !m.isError && (
                             <div className="empty-state" style={{ padding: '2rem 1rem' }}>
                                 <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⏳</div>
-                                No sync runs yet — run a sync to see results here.
+                                No sync runs yet — select a date range and run a sync.
                             </div>
                         )}
 
                         {m.isPending && (
                             <div className="empty-state" style={{ padding: '2rem 1rem' }}>
                                 <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⚡</div>
-                                Working… pulling fixtures and enriching data.
+                                Working… syncing fixtures day by day. This may take a moment for larger ranges.
                             </div>
                         )}
 
                         {m.data && (
                             <div>
+                                <div style={{
+                                    marginBottom: '1rem',
+                                    padding: '0.75rem 1rem',
+                                    background: 'var(--accent-dim)',
+                                    borderRadius: '8px',
+                                    fontSize: '0.8125rem',
+                                    color: 'var(--accent)',
+                                    fontWeight: 600,
+                                }}>
+                                    {m.data.fromDate} → {m.data.toDate} · {m.data.daysProcessed} {m.data.daysProcessed === 1 ? 'day' : 'days'} processed
+                                </div>
+
                                 <div className="stat-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-                                    <Stat label="Fixtures Upserted" value={m.data.fixturesUpserted} />
-                                    <Stat label="Fixtures Enriched" value={m.data.fixturesEnriched} accent />
+                                    <Stat label="Days Processed" value={m.data.daysProcessed} />
+                                    <Stat label="Fixtures Upserted" value={m.data.fixturesUpserted} accent />
+                                    <Stat label="Fixtures Enriched" value={m.data.fixturesEnriched} />
                                     <Stat label="Events Upserted" value={m.data.eventsUpserted} />
                                     <Stat label="Stats Upserted" value={m.data.statsUpserted} />
                                 </div>
@@ -155,7 +214,7 @@ export default function AdminDashboard() {
                                     </div>
                                     <div style={{ marginTop: '0.5rem', fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                                         Head to the <strong style={{ color: 'var(--text-primary)' }}>Referee League Table</strong> to
-                                        explore the synced data. Filter by date range and sort by Cards/Match to spot patterns.
+                                        explore the synced data. Already-synced fixtures are safely updated without duplication.
                                     </div>
                                 </div>
                             </div>
