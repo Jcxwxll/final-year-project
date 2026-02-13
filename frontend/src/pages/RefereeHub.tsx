@@ -344,18 +344,18 @@ export default function RefereeHub() {
                                                         {r.refereeName}
                                                     </Link>
                                                 </td>
-                                                <td className="num">{r.matches}</td>
-                                                <td className="num highlight">
+                                                <td className={`num${sortKey === 'matches' ? ' highlight' : ''}`}>{r.matches}</td>
+                                                <td className={`num${sortKey === 'cardsPerMatch' ? ' highlight' : ''}`}>
                                                     {Number(r.cardsPerMatch).toFixed(2)}
                                                 </td>
-                                                <td className="num">
+                                                <td className={`num${sortKey === 'foulsPerMatch' ? ' highlight' : ''}`}>
                                                     {(r.matches ? r.totalFouls / r.matches : 0).toFixed(2)}
                                                 </td>
-                                                <td className="num">{r.totalCards}</td>
-                                                <td className="num">{r.homeCards}</td>
-                                                <td className="num">{r.awayCards}</td>
-                                                <td className="num">{r.penalties}</td>
-                                                <td className="num">{r.totalFouls}</td>
+                                                <td className={`num${sortKey === 'totalCards' ? ' highlight' : ''}`}>{r.totalCards}</td>
+                                                <td className={`num${sortKey === 'homeCards' ? ' highlight' : ''}`}>{r.homeCards}</td>
+                                                <td className={`num${sortKey === 'awayCards' ? ' highlight' : ''}`}>{r.awayCards}</td>
+                                                <td className={`num${sortKey === 'penalties' ? ' highlight' : ''}`}>{r.penalties}</td>
+                                                <td className={`num${sortKey === 'totalFouls' ? ' highlight' : ''}`}>{r.totalFouls}</td>
                                             </tr>
                                         ))}
                                     </tbody>

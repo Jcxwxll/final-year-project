@@ -1,5 +1,7 @@
-package jkc17.refbias.backend.fixtures;
+package jkc17.refbias.backend.sync;
 
+import jkc17.refbias.backend.fixtures.FixtureTeamStatEntity;
+import jkc17.refbias.backend.fixtures.FixtureTeamStatRepository;
 import jkc17.refbias.backend.ingest.ApiSportsClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

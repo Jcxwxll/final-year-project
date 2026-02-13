@@ -1,4 +1,4 @@
-package jkc17.refbias.backend.fixtures;
+package jkc17.refbias.backend.sync;
 
 import jakarta.persistence.*;
 import java.time.Instant;

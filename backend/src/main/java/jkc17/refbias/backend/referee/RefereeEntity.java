@@ -1,4 +1,4 @@
-package jkc17.refbias.backend.fixtures;
+package jkc17.refbias.backend.referee;
 
 import jakarta.persistence.*;
 

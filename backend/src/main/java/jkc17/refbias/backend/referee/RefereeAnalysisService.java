@@ -1,5 +1,6 @@
-package jkc17.refbias.backend.fixtures;
+package jkc17.refbias.backend.referee;
 
+import jkc17.refbias.backend.fixtures.FixtureRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
