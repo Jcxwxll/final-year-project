@@ -3,6 +3,8 @@ import { useAuth } from './context/AuthContext'
 import { RequireAdmin } from './components/ProtectedRoute'
 import AdminDashboard from './pages/AdminDashboard'
 import RefereeHub from './pages/RefereeHub'
+import RefereePage from './pages/RefereePage'
+import MatchPage from './pages/MatchPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import './App.css'
@@ -85,6 +87,8 @@ export default function App() {
                             <main className="app-main">
                                 <Routes>
                                     <Route path="/" element={<RefereeHub />} />
+                                    <Route path="/referee/:id" element={<RefereePage />} />
+                                    <Route path="/match/:fixtureId" element={<MatchPage />} />
                                     <Route
                                         path="/admin"
                                         element={

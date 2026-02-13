@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { getReferees, getRefereeStats, getLeagues, getSeasons, type RefereeStats, type RefereeSummary } from '../api/referee'
 
 type SortKey =
@@ -36,6 +37,7 @@ export default function RefereeHub() {
     const [league, setLeague] = useState('')
     const [season, setSeason] = useState('')
     const [limit, setLimit] = useState('50')
+    const [minMatches, setMinMatches] = useState('1')
 
     const [sortKey, setSortKey] = useState<SortKey>('matches')
     const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc')
@@ -71,7 +73,8 @@ export default function RefereeHub() {
     }, [refereesQ.data, search])
 
     const sortedStats = useMemo(() => {
-        const rows = statsQ.data ?? []
+        const min = Math.max(1, Number(minMatches) || 1)
+        const rows = (statsQ.data ?? []).filter((r) => r.matches >= min)
         const dir = sortDir === 'desc' ? -1 : 1
         const copy = [...rows]
         copy.sort((a, b) => {
@@ -82,7 +85,7 @@ export default function RefereeHub() {
             return (a.refereeName ?? '').localeCompare(b.refereeName ?? '')
         })
         return copy
-    }, [statsQ.data, sortKey, sortDir])
+    }, [statsQ.data, sortKey, sortDir, minMatches])
 
     function clearFilters() {
         setFromDate('')
@@ -90,6 +93,7 @@ export default function RefereeHub() {
         setLeague('')
         setSeason('')
         setLimit('50')
+        setMinMatches('1')
     }
 
     function toggleSort(key: SortKey) {
@@ -113,6 +117,9 @@ export default function RefereeHub() {
     }
     if (fromDate || toDate) {
         activeFilters.push([fromDate, toDate].filter(Boolean).join(' → '))
+    }
+    if (Number(minMatches) > 1) {
+        activeFilters.push(`Min ${minMatches} matches`)
     }
 
     return (
@@ -257,6 +264,14 @@ export default function RefereeHub() {
                                         onChange={(e) => setLimit(e.target.value)}
                                     />
                                 </Field>
+                                <Field label="Min Matches">
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        value={minMatches}
+                                        onChange={(e) => setMinMatches(e.target.value)}
+                                    />
+                                </Field>
                             </div>
 
                             {activeFilters.length > 0 && (
@@ -324,7 +339,11 @@ export default function RefereeHub() {
                                         {sortedStats.map((r, i) => (
                                             <tr key={r.refereeId}>
                                                 <td className="num" style={{ color: 'var(--text-muted)' }}>{i + 1}</td>
-                                                <td className="name">{r.refereeName}</td>
+                                                <td className="name">
+                                                    <Link to={`/referee/${r.refereeId}`} className="match-link">
+                                                        {r.refereeName}
+                                                    </Link>
+                                                </td>
                                                 <td className="num">{r.matches}</td>
                                                 <td className="num highlight">
                                                     {Number(r.cardsPerMatch).toFixed(2)}

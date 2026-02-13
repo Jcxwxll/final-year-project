@@ -55,3 +55,93 @@ export function getLeagues() {
 export function getSeasons() {
     return api<SeasonOption[]>('/api/referee-analysis/seasons')
 }
+
+export function getReferee(id: number) {
+    return api<RefereeSummary>(`/api/referee-analysis/referees/${id}`)
+}
+
+export type RefereeMatch = {
+    fixtureId: number
+    kickoff: string | null
+    leagueId: number | null
+    leagueName: string | null
+    season: number | null
+    homeTeamId: number
+    homeTeamName: string
+    awayTeamId: number
+    awayTeamName: string
+    homeFouls: number
+    awayFouls: number
+    homeYellows: number
+    awayYellows: number
+    homeReds: number
+    awayReds: number
+    penalties: number
+}
+
+export function getRefereeMatches(id: number, params?: {
+    league?: number; season?: number; teamId?: number; limit?: number
+}) {
+    const qp = new URLSearchParams()
+    if (params?.league != null) qp.set('league', String(params.league))
+    if (params?.season != null) qp.set('season', String(params.season))
+    if (params?.teamId != null) qp.set('teamId', String(params.teamId))
+    if (params?.limit != null) qp.set('limit', String(params.limit))
+    return api<RefereeMatch[]>(`/api/referee-analysis/referees/${id}/matches?${qp}`)
+}
+
+export type RefereeTeamBreakdown = {
+    teamId: number
+    teamName: string
+    matches: number
+    fouls: number
+    yellows: number
+    reds: number
+    cards: number
+    cardsPerMatch: number
+    penalties: number
+}
+
+export function getRefereeTeamBreakdown(id: number) {
+    return api<RefereeTeamBreakdown[]>(`/api/referee-analysis/referees/${id}/teams`)
+}
+
+export type TeamOption = { id: number; name: string }
+
+export function getRefereeTeamOptions(id: number) {
+    return api<TeamOption[]>(`/api/referee-analysis/referees/${id}/team-options`)
+}
+
+export type MatchDetail = {
+    fixtureId: number
+    referee: string
+    kickoff: string | null
+    leagueId: number | null
+    leagueName: string | null
+    season: number | null
+    homeTeamId: number
+    homeTeamName: string
+    awayTeamId: number
+    awayTeamName: string
+    events: MatchEvent[]
+    stats: MatchStat[]
+}
+
+export type MatchEvent = {
+    elapsed: number | null
+    extra: number | null
+    teamId: number | null
+    type: string
+    detail: string
+    comments: string | null
+}
+
+export type MatchStat = {
+    teamId: number
+    statType: string
+    valueText: string | null
+}
+
+export function getMatchDetail(fixtureId: number) {
+    return api<MatchDetail>(`/api/referee-analysis/matches/${fixtureId}`)
+}

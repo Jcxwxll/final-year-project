@@ -34,9 +34,9 @@ public class FixtureEventSyncService {
             e.setElapsed(item.path("time").path("elapsed").isMissingNode() ? null : item.path("time").path("elapsed").asInt());
             e.setExtra(item.path("time").path("extra").isNull() ? null : item.path("time").path("extra").asInt());
             JsonNode teamIdNode = item.path("team").path("id");
-            e.setAssistId(teamIdNode.isMissingNode() || teamIdNode.isNull() ? null : teamIdNode.asInt());
+            e.setTeamId(teamIdNode.isMissingNode() || teamIdNode.isNull() ? null : teamIdNode.asInt());
             JsonNode playerIdNode = item.path("player").path("id");
-            e.setAssistId(playerIdNode.isMissingNode() || playerIdNode.isNull() ? null : playerIdNode.asInt());
+            e.setPlayerId(playerIdNode.isMissingNode() || playerIdNode.isNull() ? null : playerIdNode.asInt());
             JsonNode assistIdNode = item.path("assist").path("id");
             e.setAssistId(assistIdNode.isMissingNode() || assistIdNode.isNull() ? null : assistIdNode.asInt());
             e.setType(item.path("type").asText(null));
