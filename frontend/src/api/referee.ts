@@ -123,6 +123,8 @@ export type MatchDetail = {
     homeTeamName: string
     awayTeamId: number
     awayTeamName: string
+    homeScore: number | null
+    awayScore: number | null
     events: MatchEvent[]
     stats: MatchStat[]
 }

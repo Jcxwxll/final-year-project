@@ -1,13 +1,14 @@
 package jkc17.refbias.backend.fixtures;
 
 import jakarta.persistence.*;
+import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "fixtures")
-public class FixtureEntity {
+public class FixtureEntity implements Persistable<Long> {
 
     @Id
     @Column(name = "fixture_id")
@@ -28,7 +29,6 @@ public class FixtureEntity {
     @Column(name = "season")
     private Integer season;
 
-    // NEW: home/away teams
     @Column(name = "home_team_id")
     private Integer homeTeamId;
 
@@ -43,6 +43,41 @@ public class FixtureEntity {
 
     @Column(name = "referee_id")
     private Long refereeId;
+
+    @Column(name = "home_score")
+    private Integer homeScore;
+
+    @Column(name = "away_score")
+    private Integer awayScore;
+
+    /**
+     * Tracks whether this entity is new (not yet in the DB).
+     * Without this, Spring Data always calls merge() instead of persist()
+     * because the @Id is manually assigned, so isNew() would always return false.
+     */
+    @Transient
+    private boolean isNew = true;
+
+    @PostLoad
+    @PostPersist
+    void markNotNew() {
+        this.isNew = false;
+    }
+
+    @Override
+    public Long getId() {
+        return fixtureId;
+    }
+
+    @Override
+    public boolean isNew() {
+        return isNew;
+    }
+
+    /** Call when building an entity that already exists in the DB (for upsert). */
+    public void markExisting() {
+        this.isNew = false;
+    }
 
     @PrePersist
     @PreUpdate
@@ -82,4 +117,10 @@ public class FixtureEntity {
 
     public Long getRefereeId() { return refereeId; }
     public void setRefereeId(Long refereeId) { this.refereeId = refereeId; }
+
+    public Integer getHomeScore() { return homeScore; }
+    public void setHomeScore(Integer homeScore) { this.homeScore = homeScore; }
+
+    public Integer getAwayScore() { return awayScore; }
+    public void setAwayScore(Integer awayScore) { this.awayScore = awayScore; }
 }

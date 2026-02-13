@@ -566,9 +566,9 @@
   place-items: center;
   padding: 2rem;
   background:
-    radial-gradient(ellipse at 20% 50%, rgba(16, 185, 129, 0.06) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 20%, rgba(16, 185, 129, 0.04) 0%, transparent 50%),
-    var(--bg-primary);
+          radial-gradient(ellipse at 20% 50%, rgba(16, 185, 129, 0.06) 0%, transparent 50%),
+          radial-gradient(ellipse at 80% 20%, rgba(16, 185, 129, 0.04) 0%, transparent 50%),
+          var(--bg-primary);
 }
 
 .auth-card {
@@ -791,6 +791,13 @@
   font-size: 0.875rem;
   color: var(--text-muted);
   font-weight: 600;
+}
+.match-score {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
 }
 .match-header-ref {
   font-size: 0.8125rem;

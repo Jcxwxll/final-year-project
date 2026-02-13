@@ -34,7 +34,6 @@ export default function AdminDashboard() {
     const [toDate, setToDate] = useState(todayISO())
     const [league, setLeague] = useState<string>('')
     const [season, setSeason] = useState<string>('')
-    const [doEnrich, setDoEnrich] = useState(true)
 
     const params = useMemo(
         () => ({
@@ -43,9 +42,9 @@ export default function AdminDashboard() {
             league: league ? Number(league) : undefined,
             season: season ? Number(season) : undefined,
             timezone: 'Europe/London',
-            doEnrich,
+            doEnrich: true,
         }),
-        [fromDate, toDate, league, season, doEnrich]
+        [fromDate, toDate, league, season]
     )
 
     const m = useMutation({
@@ -66,7 +65,6 @@ export default function AdminDashboard() {
         setToDate(todayISO())
         setLeague('')
         setSeason('')
-        setDoEnrich(true)
     }
 
     const dayCount = useMemo(() => {
@@ -77,7 +75,7 @@ export default function AdminDashboard() {
         return Math.max(0, diff)
     }, [fromDate, toDate])
 
-    const rangeValid = dayCount > 0 && dayCount <= 90
+    const rangeValid = dayCount > 0 && dayCount <= 90 && league !== ''
 
     // Build league name lookup from fetched leagues
     const leagueNames = useMemo(() => {
@@ -129,9 +127,9 @@ export default function AdminDashboard() {
                                 />
                             </label>
                             <label className="field">
-                                <span>League (optional)</span>
+                                <span>League</span>
                                 <select value={league} onChange={(e) => setLeague(e.target.value)}>
-                                    <option value="">All Leagues</option>
+                                    <option value="">Select a league…</option>
                                     {(leaguesQ.data ?? []).map((l) => (
                                         <option key={l.id} value={l.id}>
                                             {l.name}{l.country ? ` (${l.country})` : ''}
@@ -163,15 +161,6 @@ export default function AdminDashboard() {
                                 />
                             </label>
                         </div>
-
-                        <label className="checkbox-label">
-                            <input
-                                type="checkbox"
-                                checked={doEnrich}
-                                onChange={(e) => setDoEnrich(e.target.checked)}
-                            />
-                            Enrich data (events + stats)
-                        </label>
 
                         {!rangeValid && fromDate && toDate && (
                             <div style={{

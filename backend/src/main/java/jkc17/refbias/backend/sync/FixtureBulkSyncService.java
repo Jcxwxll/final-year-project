@@ -24,7 +24,7 @@ public class FixtureBulkSyncService {
     private final LeagueRepository leagueRepo;
 
     public FixtureBulkSyncService(ApiSportsClient api, FixtureRepository repo,
-                                   RefereeService refereeService, LeagueRepository leagueRepo) {
+                                  RefereeService refereeService, LeagueRepository leagueRepo) {
         this.api = api;
         this.repo = repo;
         this.refereeService = refereeService;
@@ -43,6 +43,16 @@ public class FixtureBulkSyncService {
         }
 
         List<FixtureEntity> batch = new ArrayList<>();
+        // Collect all fixture IDs from the API response first,
+        // then check which already exist so JPA does UPDATE (merge) vs INSERT (persist)
+        List<Long> incomingIds = new ArrayList<>();
+        for (JsonNode item : root.path("response")) {
+            incomingIds.add(item.path("fixture").path("id").asLong());
+        }
+        var existingIds = new java.util.HashSet<>(
+                repo.findAllById(incomingIds).stream().map(FixtureEntity::getFixtureId).toList()
+        );
+
         for (JsonNode item : root.path("response")) {
             long fixtureId = item.path("fixture").path("id").asLong();
 
@@ -77,8 +87,17 @@ public class FixtureBulkSyncService {
             String homeTeamName = item.path("teams").path("home").path("name").asText(null);
             String awayTeamName = item.path("teams").path("away").path("name").asText(null);
 
+            JsonNode goalsNode = item.path("goals");
+            Integer homeScore = goalsNode.path("home").isNull() || goalsNode.path("home").isMissingNode()
+                    ? null : goalsNode.path("home").asInt();
+            Integer awayScore = goalsNode.path("away").isNull() || goalsNode.path("away").isMissingNode()
+                    ? null : goalsNode.path("away").asInt();
+
             FixtureEntity e = new FixtureEntity();
             e.setFixtureId(fixtureId);
+            if (existingIds.contains(fixtureId)) {
+                e.markExisting();
+            }
             e.setReferee(referee);
             e.setKickoff(kickoff);
             e.setLeagueId(leagueId);
@@ -87,7 +106,8 @@ public class FixtureBulkSyncService {
             e.setAwayTeamId(awayTeamId);
             e.setHomeTeamName(homeTeamName);
             e.setAwayTeamName(awayTeamName);
-            e.setReferee(referee);
+            e.setHomeScore(homeScore);
+            e.setAwayScore(awayScore);
             e.setRefereeId(refereeService.getOrCreateId(referee));
 
             batch.add(e);

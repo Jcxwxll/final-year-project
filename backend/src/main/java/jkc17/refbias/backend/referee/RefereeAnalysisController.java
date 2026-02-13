@@ -148,6 +148,7 @@ public class RefereeAnalysisController {
             Long fixtureId, String referee, String kickoff,
             Integer leagueId, String leagueName, Integer season,
             Integer homeTeamId, String homeTeamName, Integer awayTeamId, String awayTeamName,
+            Integer homeScore, Integer awayScore,
             List<MatchEventDto> events, List<MatchStatDto> stats
     ) {}
 
@@ -186,6 +187,7 @@ public class RefereeAnalysisController {
                 fixture.getLeagueId(), leagueName, fixture.getSeason(),
                 fixture.getHomeTeamId(), fixture.getHomeTeamName(),
                 fixture.getAwayTeamId(), fixture.getAwayTeamName(),
+                fixture.getHomeScore(), fixture.getAwayScore(),
                 events, stats
         );
     }

@@ -66,7 +66,11 @@ export default function MatchPage() {
                     </div>
                     <div className="match-header-teams">
                         <div className="match-team home">{m.homeTeamName}</div>
-                        <div className="match-vs">vs</div>
+                        <div className="match-score">
+                            {m.homeScore != null && m.awayScore != null
+                                ? `${m.homeScore} – ${m.awayScore}`
+                                : 'vs'}
+                        </div>
                         <div className="match-team away">{m.awayTeamName}</div>
                     </div>
                     {m.referee && (
