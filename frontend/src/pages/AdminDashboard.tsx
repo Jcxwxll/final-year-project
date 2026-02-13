@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { syncByDateRange, getSyncRuns, type SyncRun } from '../api/fixtures'
-import { getLeagues, getSeasons } from '../api/referee'
+import { getLeagues, getSeasons, getRefereeDuplicates, mergeReferees, type RefereeDuplicate } from '../api/referee'
 import { useAuth } from '../context/AuthContext'
 
 function todayISO() {
@@ -54,6 +54,10 @@ export default function AdminDashboard() {
             queryClient.invalidateQueries({ queryKey: ['syncRuns'] })
             queryClient.invalidateQueries({ queryKey: ['leagues'] })
             queryClient.invalidateQueries({ queryKey: ['seasons'] })
+            queryClient.invalidateQueries({ queryKey: ['refStats'] })
+            queryClient.invalidateQueries({ queryKey: ['referees'] })
+            queryClient.invalidateQueries({ queryKey: ['refereeMatches'] })
+            queryClient.invalidateQueries({ queryKey: ['refereeTeamBreakdown'] })
         },
     })
 
@@ -282,57 +286,249 @@ export default function AdminDashboard() {
                     <div className="data-table-wrap" style={{ maxHeight: '400px' }}>
                         <table className="data-table">
                             <thead>
-                                <tr>
-                                    <th>Status</th>
-                                    <th>Date Range</th>
-                                    <th>League</th>
-                                    <th>Season</th>
-                                    <th className="num">Days</th>
-                                    <th className="num">Fixtures</th>
-                                    <th className="num">Events</th>
-                                    <th className="num">Stats</th>
-                                    <th>Duration</th>
-                                    <th>Run At</th>
-                                    <th>By</th>
-                                </tr>
+                            <tr>
+                                <th>Status</th>
+                                <th>Date Range</th>
+                                <th>League</th>
+                                <th>Season</th>
+                                <th className="num">Days</th>
+                                <th className="num">Fixtures</th>
+                                <th className="num">Events</th>
+                                <th className="num">Stats</th>
+                                <th>Duration</th>
+                                <th>Run At</th>
+                                <th>By</th>
+                            </tr>
                             </thead>
                             <tbody>
-                                {runsQ.data.map((run: SyncRun) => (
-                                    <tr key={run.id}>
-                                        <td>
+                            {runsQ.data.map((run: SyncRun) => (
+                                <tr key={run.id}>
+                                    <td>
                                             <span className={`status-badge ${run.status === 'SUCCESS' ? 'success' : 'error'}`}>
                                                 {run.status === 'SUCCESS' ? '✓' : '✗'}
                                             </span>
-                                        </td>
-                                        <td style={{ whiteSpace: 'nowrap' }}>
-                                            {run.fromDate === run.toDate
-                                                ? run.fromDate
-                                                : `${run.fromDate} → ${run.toDate}`}
-                                        </td>
-                                        <td>
-                                            {run.leagueId
-                                                ? leagueNames.get(run.leagueId) ?? String(run.leagueId)
-                                                : '—'}
-                                        </td>
-                                        <td className="num">{run.season ?? '—'}</td>
-                                        <td className="num">{run.daysProcessed}</td>
-                                        <td className="num">{run.fixturesUpserted}</td>
-                                        <td className="num">{run.eventsUpserted}</td>
-                                        <td className="num">{run.statsUpserted}</td>
-                                        <td style={{ whiteSpace: 'nowrap' }}>
-                                            {durationStr(run.startedAt, run.finishedAt)}
-                                        </td>
-                                        <td style={{ whiteSpace: 'nowrap' }}>
-                                            {formatTimestamp(run.finishedAt)}
-                                        </td>
-                                        <td>{run.triggeredBy ?? '—'}</td>
-                                    </tr>
-                                ))}
+                                    </td>
+                                    <td style={{ whiteSpace: 'nowrap' }}>
+                                        {run.fromDate === run.toDate
+                                            ? run.fromDate
+                                            : `${run.fromDate} → ${run.toDate}`}
+                                    </td>
+                                    <td>
+                                        {run.leagueId
+                                            ? leagueNames.get(run.leagueId) ?? String(run.leagueId)
+                                            : '—'}
+                                    </td>
+                                    <td className="num">{run.season ?? '—'}</td>
+                                    <td className="num">{run.daysProcessed}</td>
+                                    <td className="num">{run.fixturesUpserted}</td>
+                                    <td className="num">{run.eventsUpserted}</td>
+                                    <td className="num">{run.statsUpserted}</td>
+                                    <td style={{ whiteSpace: 'nowrap' }}>
+                                        {durationStr(run.startedAt, run.finishedAt)}
+                                    </td>
+                                    <td style={{ whiteSpace: 'nowrap' }}>
+                                        {formatTimestamp(run.finishedAt)}
+                                    </td>
+                                    <td>{run.triggeredBy ?? '—'}</td>
+                                </tr>
+                            ))}
                             </tbody>
                         </table>
                     </div>
                 )}
             </div>
+
+            {/* Referee Duplicates */}
+            <RefereeDuplicatesPanel />
+        </div>
+    )
+}
+
+/* ------------------------------------------------------------------ */
+/*  Referee Duplicate Merge Panel                                      */
+/* ------------------------------------------------------------------ */
+
+type DuplicateGroup = { surname: string; refs: RefereeDuplicate[] }
+
+function groupBySurname(dupes: RefereeDuplicate[]): DuplicateGroup[] {
+    const map = new Map<string, RefereeDuplicate[]>()
+    for (const d of dupes) {
+        const parts = d.name.trim().split(/\s+/)
+        const surname = parts[parts.length - 1].toLowerCase()
+        if (!map.has(surname)) map.set(surname, [])
+        map.get(surname)!.push(d)
+    }
+    return [...map.entries()]
+        .filter(([, refs]) => refs.length > 1)
+        .map(([surname, refs]) => ({
+            surname,
+            refs: refs.sort((a, b) => b.fixtureCount - a.fixtureCount),
+        }))
+        .sort((a, b) => b.refs.reduce((s, r) => s + r.fixtureCount, 0) - a.refs.reduce((s, r) => s + r.fixtureCount, 0))
+}
+
+function RefereeDuplicatesPanel() {
+    const queryClient = useQueryClient()
+    const dupesQ = useQuery({ queryKey: ['refereeDuplicates'], queryFn: getRefereeDuplicates })
+    const [lastResult, setLastResult] = useState<string | null>(null)
+    // Track which referee is selected as "keep" per surname group (defaults to most fixtures)
+    const [keepOverrides, setKeepOverrides] = useState<Map<string, number>>(new Map())
+
+    const groups = useMemo(() => groupBySurname(dupesQ.data ?? []), [dupesQ.data])
+
+    function getKeepId(group: DuplicateGroup): number {
+        return keepOverrides.get(group.surname) ?? group.refs[0].id
+    }
+
+    const mergeMut = useMutation({
+        mutationFn: ({ sourceId, targetId }: { sourceId: number; targetId: number }) =>
+            mergeReferees(sourceId, targetId),
+        onSuccess: (result) => {
+            setLastResult(
+                `Merged "${result.removedName}" → "${result.keptName}" (${result.fixturesReassigned} fixtures reassigned)`
+            )
+            queryClient.invalidateQueries({ queryKey: ['refereeDuplicates'] })
+            queryClient.invalidateQueries({ queryKey: ['refStats'] })
+            queryClient.invalidateQueries({ queryKey: ['referees'] })
+            queryClient.invalidateQueries({ queryKey: ['refereeMatches'] })
+            queryClient.invalidateQueries({ queryKey: ['refereeTeamBreakdown'] })
+        },
+    })
+
+    return (
+        <div className="card" style={{ marginTop: '1.5rem' }}>
+            <div className="card-header">
+                <h2>Referee Duplicates</h2>
+                {dupesQ.isFetching && (
+                    <span style={{ fontSize: '0.6875rem', color: 'var(--accent)' }}>Refreshing…</span>
+                )}
+            </div>
+
+            {lastResult && (
+                <div style={{
+                    margin: '0.75rem 1rem 0', padding: '0.75rem 1rem',
+                    background: 'var(--accent-dim)', borderRadius: '8px',
+                    fontSize: '0.8125rem', color: 'var(--accent)', fontWeight: 600,
+                }}>
+                    ✓ {lastResult}
+                </div>
+            )}
+
+            {mergeMut.isError && (
+                <div style={{
+                    margin: '0.75rem 1rem 0', padding: '0.75rem 1rem',
+                    background: 'var(--danger-dim)', borderRadius: '8px',
+                    fontSize: '0.8125rem', color: 'var(--danger)',
+                }}>
+                    Error: {(mergeMut.error as Error).message}
+                </div>
+            )}
+
+            {dupesQ.isLoading && <div className="empty-state">Loading duplicates…</div>}
+
+            {dupesQ.isError && (
+                <div style={{
+                    margin: '0.75rem 1rem', padding: '0.75rem 1rem',
+                    background: 'var(--danger-dim)', borderRadius: '8px',
+                    fontSize: '0.8125rem', color: 'var(--danger)',
+                }}>
+                    Failed to load duplicates: {(dupesQ.error as Error).message}
+                </div>
+            )}
+
+            {groups.length === 0 && !dupesQ.isLoading && !dupesQ.isError && (
+                <div className="empty-state">No potential duplicates found.</div>
+            )}
+
+            {groups.length > 0 && (
+                <div className="data-table-wrap" style={{ maxHeight: '500px' }}>
+                    <table className="data-table">
+                        <thead>
+                        <tr>
+                            <th>Group</th>
+                            <th>Name</th>
+                            <th>Country</th>
+                            <th className="num">Fixtures</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {groups.map((g) => {
+                            const keepId = getKeepId(g)
+                            return g.refs.map((r, i) => {
+                                const isKeep = r.id === keepId
+                                const target = g.refs.find((x) => x.id === keepId)!
+                                return (
+                                    <tr key={r.id} style={{
+                                        borderTop: i === 0 ? '2px solid var(--border)' : undefined,
+                                    }}>
+                                        <td style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>
+                                            {i === 0 ? g.surname : ''}
+                                        </td>
+                                        <td className="name" style={{
+                                            fontWeight: isKeep ? 600 : 400,
+                                            color: isKeep ? 'var(--accent)' : undefined,
+                                        }}>
+                                            {r.name}
+                                            {isKeep && (
+                                                <span style={{
+                                                    marginLeft: '0.5rem', fontSize: '0.625rem',
+                                                    background: 'var(--accent-dim)', color: 'var(--accent)',
+                                                    padding: '0.125rem 0.375rem', borderRadius: '4px',
+                                                }}>
+                                                        KEEP
+                                                    </span>
+                                            )}
+                                        </td>
+                                        <td style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                                            {r.country ?? '—'}
+                                        </td>
+                                        <td className="num">{r.fixtureCount}</td>
+                                        <td>
+                                            {isKeep ? (
+                                                <span style={{ fontSize: '0.6875rem', color: 'var(--text-muted)' }}>
+                                                        Target
+                                                    </span>
+                                            ) : (
+                                                <div style={{ display: 'flex', gap: '0.375rem' }}>
+                                                    <button
+                                                        className="btn btn-secondary btn-sm"
+                                                        style={{ fontSize: '0.6875rem', padding: '0.2rem 0.5rem' }}
+                                                        onClick={() => {
+                                                            setKeepOverrides((prev) => {
+                                                                const next = new Map(prev)
+                                                                next.set(g.surname, r.id)
+                                                                return next
+                                                            })
+                                                        }}
+                                                    >
+                                                        Keep this
+                                                    </button>
+                                                    <button
+                                                        className="btn btn-primary btn-sm"
+                                                        style={{ fontSize: '0.6875rem', padding: '0.2rem 0.5rem' }}
+                                                        disabled={mergeMut.isPending}
+                                                        onClick={() => {
+                                                            if (confirm(
+                                                                `Merge "${r.name}" (${r.fixtureCount} fixtures) into "${target.name}" (${target.fixtureCount} fixtures)?\n\nThis will reassign all fixtures and delete "${r.name}".`
+                                                            )) {
+                                                                mergeMut.mutate({ sourceId: r.id, targetId: target.id })
+                                                            }
+                                                        }}
+                                                    >
+                                                        Merge → {target.name}
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </td>
+                                    </tr>
+                                )
+                            })
+                        })}
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </div>
     )
 }

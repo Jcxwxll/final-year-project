@@ -3,10 +3,12 @@ package jkc17.refbias.backend.referee;
 import jkc17.refbias.backend.fixtures.*;
 import jkc17.refbias.backend.league.LeagueEntity;
 import jkc17.refbias.backend.league.LeagueRepository;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/referee-analysis")
@@ -24,8 +26,8 @@ public class RefereeAnalysisController {
     public record SeasonOption(Integer year, String label) {}
 
     public RefereeAnalysisController(RefereeAnalysisService service, RefereeRepository refereeRepo,
-                                      LeagueRepository leagueRepo, FixtureRepository fixtureRepo,
-                                      FixtureEventRepository eventRepo, FixtureTeamStatRepository statRepo) {
+                                     LeagueRepository leagueRepo, FixtureRepository fixtureRepo,
+                                     FixtureEventRepository eventRepo, FixtureTeamStatRepository statRepo) {
         this.service = service;
         this.refereeRepo = refereeRepo;
         this.leagueRepo = leagueRepo;
@@ -186,5 +188,51 @@ public class RefereeAnalysisController {
                 fixture.getAwayTeamId(), fixture.getAwayTeamName(),
                 events, stats
         );
+    }
+
+    // -------- REFEREE MERGE (admin) --------
+
+    public record DuplicateDto(Long id, String name, String country, long fixtureCount) {}
+
+    /** Return referees grouped by shared surname — likely duplicates. */
+    @GetMapping("/duplicates")
+    public List<DuplicateDto> duplicates() {
+        return refereeRepo.findPotentialDuplicates().stream()
+                .map(r -> new DuplicateDto(r.getId(), r.getName(), r.getCountry(), r.getFixtureCount()))
+                .toList();
+    }
+
+    public record MergeRequest(Long sourceId, Long targetId) {}
+    public record MergeResult(Long keptId, String keptName, Long removedId, String removedName, int fixturesReassigned) {}
+
+    /**
+     * Merge sourceId INTO targetId:
+     *  1. Reassign all fixtures from source → target
+     *  2. Delete the source referee row
+     */
+    @PostMapping("/merge-referees")
+    @Transactional
+    public MergeResult mergeReferees(@RequestBody MergeRequest req) {
+        if (req.sourceId().equals(req.targetId())) {
+            throw new IllegalArgumentException("Cannot merge a referee into itself.");
+        }
+
+        var source = refereeRepo.findById(req.sourceId())
+                .orElseThrow(() -> new RuntimeException("Source referee not found: " + req.sourceId()));
+        var target = refereeRepo.findById(req.targetId())
+                .orElseThrow(() -> new RuntimeException("Target referee not found: " + req.targetId()));
+
+        // If target has no country but source does, keep the country
+        if ((target.getCountry() == null || target.getCountry().isBlank())
+                && source.getCountry() != null && !source.getCountry().isBlank()) {
+            target.setCountry(source.getCountry());
+            refereeRepo.save(target);
+        }
+
+        int reassigned = refereeRepo.reassignFixtures(req.sourceId(), req.targetId());
+        refereeRepo.delete(source);
+
+        return new MergeResult(target.getId(), target.getName(),
+                source.getId(), source.getName(), reassigned);
     }
 }

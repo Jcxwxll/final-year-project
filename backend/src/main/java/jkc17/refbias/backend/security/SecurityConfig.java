@@ -72,6 +72,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/referee-analysis/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/fixtures/**").permitAll()
 
+                        // Admin-only: referee merge
+                        .requestMatchers(HttpMethod.POST, "/api/referee-analysis/merge-referees").hasRole("ADMIN")
+
                         // Admin-only: sync/enrich operations
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/sync").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/sync-range").hasRole("ADMIN")

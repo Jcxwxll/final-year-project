@@ -145,3 +145,31 @@ export type MatchStat = {
 export function getMatchDetail(fixtureId: number) {
     return api<MatchDetail>(`/api/referee-analysis/matches/${fixtureId}`)
 }
+
+// -------- Referee Duplicates & Merge --------
+
+export type RefereeDuplicate = {
+    id: number
+    name: string
+    country: string | null
+    fixtureCount: number
+}
+
+export function getRefereeDuplicates() {
+    return api<RefereeDuplicate[]>('/api/referee-analysis/duplicates')
+}
+
+export type MergeResult = {
+    keptId: number
+    keptName: string
+    removedId: number
+    removedName: string
+    fixturesReassigned: number
+}
+
+export function mergeReferees(sourceId: number, targetId: number) {
+    return api<MergeResult>('/api/referee-analysis/merge-referees', {
+        method: 'POST',
+        body: JSON.stringify({ sourceId, targetId }),
+    })
+}
