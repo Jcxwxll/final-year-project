@@ -10,12 +10,21 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+/**
+ * JPA repository for FixtureEntity with custom native SQL queries for referee analysis.
+ */
 public interface FixtureRepository extends JpaRepository<FixtureEntity, Long> {
+
+    // --- Simple JPQL queries for fixture listing ---
 
     List<FixtureEntity> findAllByOrderByUpdatedAtDesc(Pageable pageable);
 
     List<FixtureEntity> findByUpdatedAtBeforeOrderByUpdatedAtDesc(Instant before, Pageable pageable);
 
+    /**
+     * Find fixture IDs within a kickoff date range, with optional league/season filters.
+     * Used by FixtureEnrichmentService to find which fixtures need enrichment.
+     */
     @Query("""
         select f.fixtureId
         from FixtureEntity f
@@ -30,6 +39,7 @@ public interface FixtureRepository extends JpaRepository<FixtureEntity, Long> {
             @Param("season") Integer season
     );
 
+    /** Get all distinct referee name strings (used as a fallback list). */
     @Query("""
         select distinct f.referee
         from FixtureEntity f
@@ -38,10 +48,16 @@ public interface FixtureRepository extends JpaRepository<FixtureEntity, Long> {
         """)
     List<String> findDistinctReferees();
 
+    /** Get all distinct season years present in the data (for filter dropdowns). */
     @Query("select distinct f.season from FixtureEntity f where f.season is not null order by f.season desc")
     List<Integer> findDistinctSeasons();
 
-    // Matches for a specific referee, with per-match stats
+    // ======================== REFEREE MATCH LIST (per-match stats) ========================
+
+    /**
+     * Projection interface for per-match referee data.
+     * Spring Data maps SQL column aliases (e.g. "homeFouls") to getter names (getHomeFouls()).
+     */
     interface RefereeMatchRow {
         Long getFixtureId();
         String getKickoff();
@@ -61,6 +77,14 @@ public interface FixtureRepository extends JpaRepository<FixtureEntity, Long> {
         long getPenalties();
     }
 
+    /**
+     * Fetch all matches officiated by a specific referee, with per-match stats.
+     *
+     * SQL structure:
+     *   1. "stat_side" CTE: Pivots fixture_team_stats rows into home/away columns per fixture.
+     *   2. "pen_agg" CTE: Counts penalty events per fixture from fixture_events.
+     *   3. Outer query: Joins fixtures → leagues → stat_side → pen_agg, filters by referee/league/season/team.
+     */
     @Query(value = """
 with stat_side as (
   select s.fixture_id,
@@ -108,7 +132,12 @@ limit :limit
             @Param("limit") int limit
     );
 
-    // Per-team breakdown for a referee
+    // ======================== PER-TEAM BREAKDOWN ========================
+
+    /**
+     * Projection for per-team stats under a specific referee.
+     * Shows how many cards/fouls each team received when this referee officiated.
+     */
     interface RefereeTeamRow {
         Integer getTeamId();
         String getTeamName();
@@ -121,6 +150,15 @@ limit :limit
         long getPenalties();
     }
 
+    /**
+     * Per-team breakdown for a referee.
+     *
+     * SQL structure:
+     *   1. "stat_side" CTE: Aggregates fouls/yellows/reds per fixture per team.
+     *   2. "team_fixture" CTE: Unpivots fixtures into (fixture_id, team_id, team_name) rows
+     *      - each fixture appears twice (once for home, once for away).
+     *   3. Outer query: Joins and aggregates across all fixtures for each team.
+     */
     @Query(value = """
 with stat_side as (
   select
@@ -158,7 +196,8 @@ order by count(*) desc, tf.team_name
 """, nativeQuery = true)
     List<RefereeTeamRow> findRefereeTeamBreakdown(@Param("refereeId") Long refereeId);
 
-    // Distinct teams a referee has officiated
+    // ======================== TEAM OPTIONS (for filter dropdown) ========================
+
     @Query(value = """
 select distinct t.id as teamId, t.name as teamName from (
   select f.home_team_id as id, f.home_team_name as name from fixtures f where f.referee_id = :refereeId
@@ -173,6 +212,12 @@ select distinct t.id as teamId, t.name as teamName from (
         String getTeamName();
     }
 
+    // ======================== AGGREGATE REFEREE STATS (the main query) ========================
+
+    /**
+     * Projection for the Referee League Table - the most important query in the system.
+     * Contains all the metrics displayed in the main table and referee detail pages.
+     */
     interface RefereeAggregateRow {
         Long getRefereeId();
         String getRefereeName();
@@ -187,41 +232,53 @@ select distinct t.id as teamId, t.name as teamName from (
         BigDecimal getHomeReds();
         BigDecimal getAwayReds();
 
-        BigDecimal getHomeCards();   // yellows+reds
-        BigDecimal getAwayCards();   // yellows+reds
+        BigDecimal getHomeCards();   // yellows + reds for home teams
+        BigDecimal getAwayCards();   // yellows + reds for away teams
 
         BigDecimal getTotalFouls();
         BigDecimal getTotalYellows();
         BigDecimal getTotalReds();
 
-        BigDecimal getTotalCards();      // total yellows+reds
+        BigDecimal getTotalCards();      // grand total cards
         BigDecimal getCardsPerMatch();   // totalCards / matches
 
         long getPenalties();
     }
 
-
-
+    /**
+     * THE MAIN AGGREGATE QUERY - powers the League Table.
+     *
+     *   1. "stat_side" CTE: For every fixture, pivots team stats into home/away columns
+     *      for fouls, yellows, and reds. Uses CASE WHEN to check if the stat belongs
+     *      to the home or away team.
+     *   2. "pen_agg" CTE: Counts penalty-related events per fixture (from fixture_events
+     *      where the detail contains "penalty").
+     *   3. Outer query: Joins fixtures → referees → stat_side → pen_agg, then
+     *      GROUP BY referee to produce per-referee aggregates.
+     *   4. Calculates derived metrics: totalCards, cardsPerMatch (using NULLIF to avoid /0).
+     *   5. Supports all filter combinations: referee, league, season, date range.
+     *   6. Uses COALESCE extensively to handle NULL stats (fixtures without stat data).
+     *
+     * Performance note: The date range filter uses a CAST to timestamptz with fallback
+     * to -infinity/+infinity, allowing omitted date params to match all rows without
+     * needing conditional SQL.
+     */
     @Query(value = """
 with stat_side as (
   select
       s.fixture_id,
-
       sum(case when s.stat_type = 'Fouls' and s.team_id = f.home_team_id
                then coalesce(s.value_number,0) else 0 end) as home_fouls,
       sum(case when s.stat_type = 'Fouls' and s.team_id = f.away_team_id
                then coalesce(s.value_number,0) else 0 end) as away_fouls,
-
       sum(case when s.stat_type = 'Yellow Cards' and s.team_id = f.home_team_id
                then coalesce(s.value_number,0) else 0 end) as home_yellows,
       sum(case when s.stat_type = 'Yellow Cards' and s.team_id = f.away_team_id
                then coalesce(s.value_number,0) else 0 end) as away_yellows,
-
       sum(case when s.stat_type = 'Red Cards' and s.team_id = f.home_team_id
                then coalesce(s.value_number,0) else 0 end) as home_reds,
       sum(case when s.stat_type = 'Red Cards' and s.team_id = f.away_team_id
                then coalesce(s.value_number,0) else 0 end) as away_reds
-
   from fixture_team_stats s
   join fixtures f on f.fixture_id = s.fixture_id
   group by s.fixture_id
@@ -236,37 +293,28 @@ select
     r.id as refereeId,
     r.name as refereeName,
     count(*) as matches,
-
     coalesce(sum(ss.home_fouls),0) as homeFouls,
     coalesce(sum(ss.away_fouls),0) as awayFouls,
-
     coalesce(sum(ss.home_yellows),0) as homeYellows,
     coalesce(sum(ss.away_yellows),0) as awayYellows,
-
     coalesce(sum(ss.home_reds),0) as homeReds,
     coalesce(sum(ss.away_reds),0) as awayReds,
-
     (coalesce(sum(ss.home_yellows),0) + coalesce(sum(ss.home_reds),0)) as homeCards,
     (coalesce(sum(ss.away_yellows),0) + coalesce(sum(ss.away_reds),0)) as awayCards,
-
     (coalesce(sum(ss.home_fouls),0) + coalesce(sum(ss.away_fouls),0)) as totalFouls,
     (coalesce(sum(ss.home_yellows),0) + coalesce(sum(ss.away_yellows),0)) as totalYellows,
     (coalesce(sum(ss.home_reds),0) + coalesce(sum(ss.away_reds),0)) as totalReds,
-
     (
       coalesce(sum(ss.home_yellows),0) + coalesce(sum(ss.away_yellows),0) +
       coalesce(sum(ss.home_reds),0)    + coalesce(sum(ss.away_reds),0)
     ) as totalCards,
-
     (
       (
         coalesce(sum(ss.home_yellows),0) + coalesce(sum(ss.away_yellows),0) +
         coalesce(sum(ss.home_reds),0)    + coalesce(sum(ss.away_reds),0)
       ) / nullif(count(*),0)
     ) as cardsPerMatch,
-
     coalesce(sum(pa.penalties),0)::bigint as penalties
-
 from fixtures f
 join referees r on r.id = f.referee_id
 left join stat_side ss on ss.fixture_id = f.fixture_id
@@ -288,6 +336,4 @@ limit :limit
             @Param("to") OffsetDateTime to,
             @Param("limit") int limit
     );
-
-
 }

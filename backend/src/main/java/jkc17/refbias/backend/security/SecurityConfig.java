@@ -20,19 +20,51 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
 
+/**
+ * Spring Security configuration
+ *
+ * Authentication strategy: SESSION-BASED authentication (not JWT).
+ *   - User logs in via /api/auth/login -> Spring creates an HTTP session.
+ *   - Session cookie (JSESSIONID) is sent with subsequent requests.
+ *   - This is simpler than JWT for a server-rendered/SPA app and avoids
+ *     token refresh complexity.
+ *
+ * Authorisation model:
+ *   - PUBLIC: Auth endpoints, all GET requests on referee-analysis and fixtures
+ *     (anyone can browse the referee league table).
+ *   - ADMIN only: All POST/mutation endpoints (sync, enrich, merge referees).
+ *     These are data management operations that should only be triggered by admins.
+ *   - AUTHENTICATED: Everything else (future features like voting/commenting).
+ *
+ * Password hashing: BCrypt.
+ *
+ * CSRF: Disabled because the React frontend communicates via JSON API calls,
+ * not form submissions. CORS is configured to only allow the React dev server origins.
+ */
 @Configuration
 public class SecurityConfig {
 
+    /** BCrypt password encoder - used for hashing passwords on registration and verifying on login. */
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    /**
+     * Session-backed security context repository.
+     * Stores the SecurityContext in the session,
+     * so it persists across requests within the same session.
+     */
     @Bean
     SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
     }
 
+    /**
+     * Authentication manager using DAO-based authentication.
+     * CustomUserDetailsService loads user from the database,
+     * DaoAuthenticationProvider compares the BCrypt-hashed password.
+     */
     @Bean
     AuthenticationManager authenticationManager(CustomUserDetailsService uds, PasswordEncoder pe) {
         var provider = new DaoAuthenticationProvider(uds);
@@ -40,18 +72,26 @@ public class SecurityConfig {
         return new ProviderManager(provider);
     }
 
+    /**
+     * CORS configuration - allows the React dev server (Vite on port 5173) to
+     * make cross-origin requests to the Spring Boot backend (port 8080).
+     * AllowCredentials=true is required for session cookies to be sent cross-origin.
+     */
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         var config = new CorsConfiguration();
         config.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
-        config.setAllowCredentials(true);
+        config.setAllowCredentials(true); // Required for session cookies
         var source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
     }
 
+    /**
+     * Main security filter chain - defines the authorisation rules for all endpoints.
+     */
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -59,23 +99,19 @@ public class SecurityConfig {
     ) throws Exception {
         return http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(csrf -> csrf.disable())
+                .csrf(csrf -> csrf.disable()) // Disabled: API-only backend, no form submissions
                 .securityContext(ctx -> ctx.securityContextRepository(contextRepo))
                 .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) // Create session on login
                 )
                 .authorizeHttpRequests(auth -> auth
-                        // Auth endpoints are public
-                        .requestMatchers("/api/auth/**").permitAll()
+                        // --- PUBLIC endpoints ---
+                        .requestMatchers("/api/auth/**").permitAll()                               // Login/register
+                        .requestMatchers(HttpMethod.GET, "/api/referee-analysis/**").permitAll()   // Browse referee data
+                        .requestMatchers(HttpMethod.GET, "/api/fixtures/**").permitAll()           // Browse fixture data
 
-                        // Public read-only endpoints (referee stats, fixture data)
-                        .requestMatchers(HttpMethod.GET, "/api/referee-analysis/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/fixtures/**").permitAll()
-
-                        // Admin-only: referee merge
+                        // --- ADMIN-ONLY endpoints (data management) ---
                         .requestMatchers(HttpMethod.POST, "/api/referee-analysis/merge-referees").hasRole("ADMIN")
-
-                        // Admin-only: sync/enrich operations
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/sync").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/sync-range").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/fixtures/sync-runs").hasRole("ADMIN")
@@ -85,12 +121,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/*/events/sync").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/*/stats/sync").hasRole("ADMIN")
 
-                        // Health/actuator
+                        // --- Infrastructure ---
                         .requestMatchers("/actuator/**").permitAll()
 
-                        // Everything else requires authentication
+                        // --- Everything else requires authentication ---
                         .anyRequest().authenticated()
                 )
+                // Return JSON error responses instead of redirecting to a login page
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, authEx) -> {
                             res.setStatus(HttpStatus.UNAUTHORIZED.value());

@@ -6,58 +6,66 @@ import org.springframework.data.domain.Persistable;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 
+/**
+ * JPA entity representing a single football match (fixture) in the database.
+ *
+ * Maps to the "fixtures" table, which is the central table in the schema.
+ * All other tables (fixture_events, fixture_team_stats) reference this via fixture_id.
+ *
+ * Key design decisions:
+ *
+ */
 @Entity
 @Table(name = "fixtures")
 public class FixtureEntity implements Persistable<Long> {
 
     @Id
     @Column(name = "fixture_id")
-    private Long fixtureId;
+    private Long fixtureId;           // API-Football's fixture ID (externally assigned)
 
     @Column(name = "referee")
-    private String referee;
+    private String referee;            // Raw referee string from API (e.g. "A. Taylor, England")
 
     @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+    private Instant updatedAt;         // Last time this record was synced/updated
 
     @Column(name = "kickoff")
-    private OffsetDateTime kickoff;
+    private OffsetDateTime kickoff;    // Match kickoff timestamp (with timezone)
 
     @Column(name = "league_id")
-    private Integer leagueId;
+    private Integer leagueId;          // FK to leagues table (e.g. 39 = Premier League)
 
     @Column(name = "season")
-    private Integer season;
+    private Integer season;            // Season start year (e.g. 2024 for 2024/25)
 
     @Column(name = "home_team_id")
-    private Integer homeTeamId;
+    private Integer homeTeamId;        // API-Football's team ID for the home team
 
     @Column(name = "away_team_id")
-    private Integer awayTeamId;
+    private Integer awayTeamId;        // API-Football's team ID for the away team
 
     @Column(name = "home_team_name")
-    private String homeTeamName;
+    private String homeTeamName;       // Denormalised home team name for fast queries
 
     @Column(name = "away_team_name")
-    private String awayTeamName;
+    private String awayTeamName;       // Denormalised away team name for fast queries
 
     @Column(name = "referee_id")
-    private Long refereeId;
+    private Long refereeId;            // FK to normalised referees table
 
     @Column(name = "home_score")
-    private Integer homeScore;
+    private Integer homeScore;         // Final score (null if match hasn't been played)
 
     @Column(name = "away_score")
-    private Integer awayScore;
+    private Integer awayScore;         // Final score (null if match hasn't been played)
 
     /**
-     * Tracks whether this entity is new (not yet in the DB).
-     * Without this, Spring Data always calls merge() instead of persist()
-     * because the @Id is manually assigned, so isNew() would always return false.
+     * Transient flag to control JPA persist vs merge behaviour.
      */
     @Transient
     private boolean isNew = true;
 
+    /** After loading from DB or persisting, the entity is no longer "new". */
     @PostLoad
     @PostPersist
     void markNotNew() {
@@ -74,16 +82,19 @@ public class FixtureEntity implements Persistable<Long> {
         return isNew;
     }
 
-    /** Call when building an entity that already exists in the DB (for upsert). */
+    /** Call when building an entity that already exists in the DB (triggers merge/UPDATE). */
     public void markExisting() {
         this.isNew = false;
     }
 
+    /** Auto-set updatedAt timestamp before every INSERT or UPDATE. */
     @PrePersist
     @PreUpdate
     void touch() {
         this.updatedAt = Instant.now();
     }
+
+    // --- Standard getters/setters ---
 
     public Long getFixtureId() { return fixtureId; }
     public void setFixtureId(Long fixtureId) { this.fixtureId = fixtureId; }

@@ -10,6 +10,35 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * REST controller providing all READ endpoints for the referee analysis frontend.
+ *
+ * This is the main API consumed by the React frontend. It provides:
+ *
+ *   LOOKUP / FILTER DATA:
+ *     GET /api/referee-analysis/leagues      -> Available leagues for filter dropdowns
+ *     GET /api/referee-analysis/seasons      -> Available seasons for filter dropdowns
+ *     GET /api/referee-analysis/referees     -> List all known referees
+ *
+ *   AGGREGATED STATISTICS:
+ *     GET /api/referee-analysis/stats        -> Referee League Table data (aggregate stats)
+ *
+ *   INDIVIDUAL REFEREE DETAIL:
+ *     GET /api/referee-analysis/referees/{id}            -> Single referee info
+ *     GET /api/referee-analysis/referees/{id}/matches    -> Matches officiated (with per-match stats)
+ *     GET /api/referee-analysis/referees/{id}/teams      -> Per-team breakdown (cards/fouls per team)
+ *     GET /api/referee-analysis/referees/{id}/team-options -> Team list for filter dropdown
+ *
+ *   MATCH DETAIL:
+ *     GET /api/referee-analysis/matches/{fixtureId}      -> Full match detail (events + stats)
+ *
+ *   ADMIN - DUPLICATE MANAGEMENT:
+ *     GET  /api/referee-analysis/duplicates       -> Find potential duplicate referees
+ *     POST /api/referee-analysis/merge-referees   -> Merge two referee records
+ *
+ * All GET endpoints are public (no auth required) as per SecurityConfig.
+ * POST endpoints (merge) require ADMIN role.
+ */
 @RestController
 @RequestMapping("/api/referee-analysis")
 public class RefereeAnalysisController {
@@ -21,6 +50,7 @@ public class RefereeAnalysisController {
     private final FixtureEventRepository eventRepo;
     private final FixtureTeamStatRepository statRepo;
 
+    // Simple DTOs for API responses (Java records = immutable, auto-generate equals/hashCode/toString)
     public record RefereeSummary(Long id, String name, String country) {}
     public record LeagueOption(Integer id, String name, String country) {}
     public record SeasonOption(Integer year, String label) {}
@@ -36,7 +66,9 @@ public class RefereeAnalysisController {
         this.statRepo = statRepo;
     }
 
-    // Available leagues (from synced data)
+    // ======================== LOOKUP ENDPOINTS (for filter dropdowns) ========================
+
+    /** Returns all leagues that have been synced, ordered by country then name. */
     @GetMapping("/leagues")
     public List<LeagueOption> leagues() {
         return leagueRepo.findAllOrdered().stream()
@@ -44,7 +76,7 @@ public class RefereeAnalysisController {
                 .toList();
     }
 
-    // Available seasons (from synced data)
+    /** Returns all seasons present in the data */
     @GetMapping("/seasons")
     public List<SeasonOption> seasons() {
         return fixtureRepo.findDistinctSeasons().stream()
@@ -52,7 +84,7 @@ public class RefereeAnalysisController {
                 .toList();
     }
 
-    // List all referees (from referees table)
+    /** Returns all referees from the normalised referees table. */
     @GetMapping("/referees")
     public List<RefereeSummary> referees() {
         return refereeRepo.findAll().stream()
@@ -60,7 +92,13 @@ public class RefereeAnalysisController {
                 .toList();
     }
 
+    // ======================== STATISTICS ENDPOINT (Referee League Table) ========================
 
+    /**
+     * The main endpoint powering the Referee League Table.
+     * Delegates to RefereeAnalysisService which runs the heavy aggregate SQL query.
+     * All params are optional - omitting them returns all referees across all data.
+     */
     @GetMapping("/stats")
     public List<RefereeAnalysisService.RefereeStats> stats(
             @RequestParam(required = false) Long refereeId,
@@ -73,7 +111,9 @@ public class RefereeAnalysisController {
         return service.stats(refereeId, league, season, fromDate, toDate, limit);
     }
 
-    // Single referee detail
+    // ======================== SINGLE REFEREE DETAIL ========================
+
+    /** Get basic info for a single referee. */
     @GetMapping("/referees/{id}")
     public RefereeSummary referee(@PathVariable Long id) {
         return refereeRepo.findById(id)
@@ -81,7 +121,8 @@ public class RefereeAnalysisController {
                 .orElseThrow(() -> new RuntimeException("Referee not found: " + id));
     }
 
-    // Matches officiated by a referee
+    // --- Matches officiated by a referee (with per-match card/foul stats) ---
+
     public record RefereeMatchDto(
             Long fixtureId, String kickoff, Integer leagueId, String leagueName, Integer season,
             Integer homeTeamId, String homeTeamName, Integer awayTeamId, String awayTeamName,
@@ -91,6 +132,10 @@ public class RefereeAnalysisController {
             long penalties
     ) {}
 
+    /**
+     * Returns all matches officiated by a specific referee, with per-match stats.
+     * Supports filtering by league, season, and team.
+     */
     @GetMapping("/referees/{id}/matches")
     public List<RefereeMatchDto> refereeMatches(
             @PathVariable Long id,
@@ -113,13 +158,19 @@ public class RefereeAnalysisController {
                 .toList();
     }
 
-    // Per-team breakdown for a referee
+    // --- Per-team breakdown: how this referee treats each team ---
+
     public record RefereeTeamDto(
             Integer teamId, String teamName, long matches,
             java.math.BigDecimal fouls, java.math.BigDecimal yellows, java.math.BigDecimal reds,
             java.math.BigDecimal cards, java.math.BigDecimal cardsPerMatch, long penalties
     ) {}
 
+    /**
+     * Per-team breakdown showing cards/fouls/penalties for each team this referee has officiated.
+     * This is key for the bias analysis - it reveals if a referee is consistently harsher
+     * on specific teams versus others.
+     */
     @GetMapping("/referees/{id}/teams")
     public List<RefereeTeamDto> refereeTeamBreakdown(@PathVariable Long id) {
         return fixtureRepo.findRefereeTeamBreakdown(id)
@@ -132,7 +183,7 @@ public class RefereeAnalysisController {
                 .toList();
     }
 
-    // Teams a referee has officiated (for filter dropdown)
+    /** Returns teams this referee has officiated (for the team filter dropdown on RefereePage). */
     public record TeamOptionDto(Integer id, String name) {}
 
     @GetMapping("/referees/{id}/team-options")
@@ -143,7 +194,8 @@ public class RefereeAnalysisController {
                 .toList();
     }
 
-    // Match detail: fixture + events + stats
+    // ======================== MATCH DETAIL ========================
+
     public record MatchDetailDto(
             Long fixtureId, String referee, String kickoff,
             Integer leagueId, String leagueName, Integer season,
@@ -159,17 +211,23 @@ public class RefereeAnalysisController {
 
     public record MatchStatDto(Integer teamId, String statType, String valueText) {}
 
+    /**
+     * Full match detail: fixture info + all events + all team stats.
+     * Consumed by the MatchPage component on the frontend.
+     */
     @GetMapping("/matches/{fixtureId}")
     public MatchDetailDto matchDetail(@PathVariable Long fixtureId) {
         var fixture = fixtureRepo.findById(fixtureId)
                 .orElseThrow(() -> new RuntimeException("Fixture not found: " + fixtureId));
 
+        // Look up the league name for display
         String leagueName = null;
         if (fixture.getLeagueId() != null) {
             leagueName = leagueRepo.findById(fixture.getLeagueId())
                     .map(LeagueEntity::getName).orElse(null);
         }
 
+        // Fetch events and stats from their respective tables
         var events = eventRepo.findByFixtureIdOrderByElapsedAscExtraAsc(fixtureId)
                 .stream()
                 .map(e -> new MatchEventDto(e.getElapsed(), e.getExtra(), e.getTeamId(),
@@ -192,11 +250,15 @@ public class RefereeAnalysisController {
         );
     }
 
-    // -------- REFEREE MERGE (admin) --------
+    // ======================== ADMIN - DUPLICATE REFEREE MANAGEMENT ========================
 
     public record DuplicateDto(Long id, String name, String country, long fixtureCount) {}
 
-    /** Return referees grouped by shared surname — likely duplicates. */
+    /**
+     * Find potential duplicate referees by matching surnames.
+     * The SQL query extracts the last word of each referee's name and groups by it.
+     * Referees sharing a surname are returned as potential duplicates for review.
+     */
     @GetMapping("/duplicates")
     public List<DuplicateDto> duplicates() {
         return refereeRepo.findPotentialDuplicates().stream()
@@ -208,9 +270,13 @@ public class RefereeAnalysisController {
     public record MergeResult(Long keptId, String keptName, Long removedId, String removedName, int fixturesReassigned) {}
 
     /**
-     * Merge sourceId INTO targetId:
-     *  1. Reassign all fixtures from source → target
-     *  2. Delete the source referee row
+     * Merge two referee records (admin-only).
+     *
+     * Reassigns all fixtures from sourceId to targetId, then deletes the source referee.
+     * This handles cases where the API provides inconsistent name formats for the same person
+     * (e.g. "A. Taylor" and "Anthony Taylor").
+     *
+     * If the target has no country but the source does, the country is preserved.
      */
     @PostMapping("/merge-referees")
     @Transactional
@@ -224,13 +290,14 @@ public class RefereeAnalysisController {
         var target = refereeRepo.findById(req.targetId())
                 .orElseThrow(() -> new RuntimeException("Target referee not found: " + req.targetId()));
 
-        // If target has no country but source does, keep the country
+        // Preserve country info if the target doesn't have it
         if ((target.getCountry() == null || target.getCountry().isBlank())
                 && source.getCountry() != null && !source.getCountry().isBlank()) {
             target.setCountry(source.getCountry());
             refereeRepo.save(target);
         }
 
+        // Reassign all fixtures from source -> target, then delete the source
         int reassigned = refereeRepo.reassignFixtures(req.sourceId(), req.targetId());
         refereeRepo.delete(source);
 
