@@ -3,6 +3,16 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { getReferees, getRefereeStats, getLeagues, getSeasons, type RefereeStats, type RefereeSummary } from '../api/referee'
 
+/**
+ * RefereeHub - the primary page of the application.
+ *
+ * Displays a sortable, filterable Referee League Table showing aggregated
+ * refereeing statistics (cards/match, fouls/match, home/away splits, etc.)
+ * across all synced fixtures.
+ *
+ */
+
+// Available sort keys for the league table columns
 type SortKey =
     | 'matches'
     | 'cardsPerMatch'
@@ -25,23 +35,32 @@ const sortLabels: Record<SortKey, string> = {
 }
 
 export default function RefereeHub() {
+    // --- Data fetching via React Query (automatic caching + refetching) ---
     const refereesQ = useQuery({ queryKey: ['referees'], queryFn: getReferees })
     const leaguesQ = useQuery({ queryKey: ['leagues'], queryFn: getLeagues })
     const seasonsQ = useQuery({ queryKey: ['seasons'], queryFn: getSeasons })
 
-    const [search, setSearch] = useState('')
-    const [selectedRef, setSelectedRef] = useState<RefereeSummary | null>(null)
+    // --- Local UI state ---
+    const [search, setSearch] = useState('')                        // Sidebar search text
+    const [selectedRef, setSelectedRef] = useState<RefereeSummary | null>(null) // Selected referee filter
 
+    // Filter form state (sent to the backend)
     const [fromDate, setFromDate] = useState('')
     const [toDate, setToDate] = useState('')
     const [league, setLeague] = useState('')
     const [season, setSeason] = useState('')
     const [limit, setLimit] = useState('50')
-    const [minMatches, setMinMatches] = useState('1')
+    const [minMatches, setMinMatches] = useState('1')  // Client-side filter
 
+    // Sort state (client-side sorting)
     const [sortKey, setSortKey] = useState<SortKey>('matches')
     const [sortDir, setSortDir] = useState<'desc' | 'asc'>('desc')
 
+    /**
+     * Main stats query - re-runs whenever any filter changes.
+     * The queryKey array includes all filter params so React Query knows
+     * when to invalidate/refetch.
+     */
     const statsQ = useQuery({
         queryKey: [
             'refStats',
@@ -61,6 +80,7 @@ export default function RefereeHub() {
             }),
     })
 
+    /** Filter the referee sidebar list by search text (name or country). */
     const filteredRefs = useMemo(() => {
         const q = search.trim().toLowerCase()
         const list = refereesQ.data ?? []
@@ -72,6 +92,11 @@ export default function RefereeHub() {
         })
     }, [refereesQ.data, search])
 
+    /**
+     * Sort and filter the stats results client-side.
+     * Applies the minMatches threshold, then sorts by the selected column.
+     * Using useMemo so this only recomputes when inputs change.
+     */
     const sortedStats = useMemo(() => {
         const min = Math.max(1, Number(minMatches) || 1)
         const rows = (statsQ.data ?? []).filter((r) => r.matches >= min)
@@ -82,7 +107,7 @@ export default function RefereeHub() {
             const bv = getSortValue(b, sortKey)
             if (av < bv) return -1 * dir
             if (av > bv) return 1 * dir
-            return (a.refereeName ?? '').localeCompare(b.refereeName ?? '')
+            return (a.refereeName ?? '').localeCompare(b.refereeName ?? '') // Tiebreak by name
         })
         return copy
     }, [statsQ.data, sortKey, sortDir, minMatches])
@@ -96,6 +121,7 @@ export default function RefereeHub() {
         setMinMatches('1')
     }
 
+    /** Toggle sort direction if same column clicked, or switch to new column. */
     function toggleSort(key: SortKey) {
         if (sortKey === key) {
             setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'))
@@ -105,7 +131,7 @@ export default function RefereeHub() {
         }
     }
 
-    // Build active filter summary
+    // Build human-readable summary of active filters (shown as tags)
     const activeFilters: string[] = []
     if (league) {
         const l = leaguesQ.data?.find((x) => String(x.id) === league)
@@ -116,7 +142,7 @@ export default function RefereeHub() {
         activeFilters.push(s ? s.label : `Season ${season}`)
     }
     if (fromDate || toDate) {
-        activeFilters.push([fromDate, toDate].filter(Boolean).join(' → '))
+        activeFilters.push([fromDate, toDate].filter(Boolean).join(' -> '))
     }
     if (Number(minMatches) > 1) {
         activeFilters.push(`Min ${minMatches} matches`)
@@ -124,7 +150,7 @@ export default function RefereeHub() {
 
     return (
         <div>
-            {/* Page header */}
+            {/* Page header with optional selected referee indicator */}
             <div className="page-header" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem' }}>
                 <div>
                     <h1>Referee League Table</h1>
@@ -144,9 +170,9 @@ export default function RefereeHub() {
                 </div>
             </div>
 
-            {/* Two-column layout */}
+            {/* Two-column layout: sidebar + main content */}
             <div style={{ display: 'grid', gap: '1.5rem', gridTemplateColumns: '340px 1fr' }}>
-                {/* Left: Referee sidebar */}
+                {/* LEFT: Referee sidebar with search */}
                 <div className="card">
                     <div className="card-header">
                         <h2>Referees</h2>
@@ -181,7 +207,7 @@ export default function RefereeHub() {
                                 className={`ref-list-item${selectedRef?.id === r.id ? ' active' : ''}`}
                             >
                                 <div className="ref-name">{r.name}</div>
-                                <div className="ref-country">{r.country ?? '—'}</div>
+                                <div className="ref-country">{r.country ?? '-'}</div>
                             </button>
                         ))}
 
@@ -191,9 +217,9 @@ export default function RefereeHub() {
                     </div>
                 </div>
 
-                {/* Right: Filters + stats table */}
+                {/* RIGHT: Filters + statistics table */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                    {/* Filters */}
+                    {/* Filter controls */}
                     <div className="card">
                         <div className="card-header">
                             <h2>Filters</h2>
@@ -225,18 +251,10 @@ export default function RefereeHub() {
                         <div className="card-body">
                             <div className="filter-bar">
                                 <Field label="From">
-                                    <input
-                                        type="date"
-                                        value={fromDate}
-                                        onChange={(e) => setFromDate(e.target.value)}
-                                    />
+                                    <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
                                 </Field>
                                 <Field label="To">
-                                    <input
-                                        type="date"
-                                        value={toDate}
-                                        onChange={(e) => setToDate(e.target.value)}
-                                    />
+                                    <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} />
                                 </Field>
                                 <Field label="League">
                                     <select value={league} onChange={(e) => setLeague(e.target.value)}>
@@ -252,28 +270,19 @@ export default function RefereeHub() {
                                     <select value={season} onChange={(e) => setSeason(e.target.value)}>
                                         <option value="">All Seasons</option>
                                         {(seasonsQ.data ?? []).map((s) => (
-                                            <option key={s.year} value={s.year}>
-                                                {s.label}
-                                            </option>
+                                            <option key={s.year} value={s.year}>{s.label}</option>
                                         ))}
                                     </select>
                                 </Field>
                                 <Field label="Limit">
-                                    <input
-                                        value={limit}
-                                        onChange={(e) => setLimit(e.target.value)}
-                                    />
+                                    <input value={limit} onChange={(e) => setLimit(e.target.value)} />
                                 </Field>
                                 <Field label="Min Matches">
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        value={minMatches}
-                                        onChange={(e) => setMinMatches(e.target.value)}
-                                    />
+                                    <input type="number" min="1" value={minMatches} onChange={(e) => setMinMatches(e.target.value)} />
                                 </Field>
                             </div>
 
+                            {/* Active filter tags */}
                             {activeFilters.length > 0 && (
                                 <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                                     {activeFilters.map((f, i) => (
@@ -284,14 +293,12 @@ export default function RefereeHub() {
                         </div>
                     </div>
 
-                    {/* Stats table */}
+                    {/* Main statistics table */}
                     <div className="card" style={{ flex: 1 }}>
                         <div className="card-header">
                             <h2>Statistics</h2>
                             {statsQ.isFetching && (
-                                <span style={{ fontSize: '0.6875rem', color: 'var(--accent)' }}>
-                                    Refreshing…
-                                </span>
+                                <span style={{ fontSize: '0.6875rem', color: 'var(--accent)' }}>Refreshing…</span>
                             )}
                         </div>
 
@@ -306,58 +313,42 @@ export default function RefereeHub() {
                             <div className="data-table-wrap" style={{ maxHeight: 'calc(100vh - 420px)' }}>
                                 <table className="data-table">
                                     <thead>
-                                        <tr>
-                                            <th style={{ width: '32px' }}>#</th>
-                                            <th>Referee</th>
-                                            <SortTh active={sortKey === 'matches'} onClick={() => toggleSort('matches')}>
-                                                Matches
-                                            </SortTh>
-                                            <SortTh active={sortKey === 'cardsPerMatch'} onClick={() => toggleSort('cardsPerMatch')}>
-                                                Cards/M
-                                            </SortTh>
-                                            <SortTh active={sortKey === 'foulsPerMatch'} onClick={() => toggleSort('foulsPerMatch')}>
-                                                Fouls/M
-                                            </SortTh>
-                                            <SortTh active={sortKey === 'totalCards'} onClick={() => toggleSort('totalCards')}>
-                                                Cards
-                                            </SortTh>
-                                            <SortTh active={sortKey === 'homeCards'} onClick={() => toggleSort('homeCards')}>
-                                                Home
-                                            </SortTh>
-                                            <SortTh active={sortKey === 'awayCards'} onClick={() => toggleSort('awayCards')}>
-                                                Away
-                                            </SortTh>
-                                            <SortTh active={sortKey === 'penalties'} onClick={() => toggleSort('penalties')}>
-                                                Pens
-                                            </SortTh>
-                                            <SortTh active={sortKey === 'totalFouls'} onClick={() => toggleSort('totalFouls')}>
-                                                Fouls
-                                            </SortTh>
-                                        </tr>
+                                    <tr>
+                                        <th style={{ width: '32px' }}>#</th>
+                                        <th>Referee</th>
+                                        <SortTh active={sortKey === 'matches'} onClick={() => toggleSort('matches')}>Matches</SortTh>
+                                        <SortTh active={sortKey === 'cardsPerMatch'} onClick={() => toggleSort('cardsPerMatch')}>Cards/M</SortTh>
+                                        <SortTh active={sortKey === 'foulsPerMatch'} onClick={() => toggleSort('foulsPerMatch')}>Fouls/M</SortTh>
+                                        <SortTh active={sortKey === 'totalCards'} onClick={() => toggleSort('totalCards')}>Cards</SortTh>
+                                        <SortTh active={sortKey === 'homeCards'} onClick={() => toggleSort('homeCards')}>Home Cards</SortTh>
+                                        <SortTh active={sortKey === 'awayCards'} onClick={() => toggleSort('awayCards')}>Away Cards</SortTh>
+                                        <SortTh active={sortKey === 'penalties'} onClick={() => toggleSort('penalties')}>Pens</SortTh>
+                                        <SortTh active={sortKey === 'totalFouls'} onClick={() => toggleSort('totalFouls')}>Fouls</SortTh>
+                                    </tr>
                                     </thead>
                                     <tbody>
-                                        {sortedStats.map((r, i) => (
-                                            <tr key={r.refereeId}>
-                                                <td className="num" style={{ color: 'var(--text-muted)' }}>{i + 1}</td>
-                                                <td className="name">
-                                                    <Link to={`/referee/${r.refereeId}`} className="match-link">
-                                                        {r.refereeName}
-                                                    </Link>
-                                                </td>
-                                                <td className={`num${sortKey === 'matches' ? ' highlight' : ''}`}>{r.matches}</td>
-                                                <td className={`num${sortKey === 'cardsPerMatch' ? ' highlight' : ''}`}>
-                                                    {Number(r.cardsPerMatch).toFixed(2)}
-                                                </td>
-                                                <td className={`num${sortKey === 'foulsPerMatch' ? ' highlight' : ''}`}>
-                                                    {(r.matches ? r.totalFouls / r.matches : 0).toFixed(2)}
-                                                </td>
-                                                <td className={`num${sortKey === 'totalCards' ? ' highlight' : ''}`}>{r.totalCards}</td>
-                                                <td className={`num${sortKey === 'homeCards' ? ' highlight' : ''}`}>{r.homeCards}</td>
-                                                <td className={`num${sortKey === 'awayCards' ? ' highlight' : ''}`}>{r.awayCards}</td>
-                                                <td className={`num${sortKey === 'penalties' ? ' highlight' : ''}`}>{r.penalties}</td>
-                                                <td className={`num${sortKey === 'totalFouls' ? ' highlight' : ''}`}>{r.totalFouls}</td>
-                                            </tr>
-                                        ))}
+                                    {sortedStats.map((r, i) => (
+                                        <tr key={r.refereeId}>
+                                            <td className="num" style={{ color: 'var(--text-muted)' }}>{i + 1}</td>
+                                            <td className="name">
+                                                <Link to={`/referee/${r.refereeId}`} className="match-link">
+                                                    {r.refereeName}
+                                                </Link>
+                                            </td>
+                                            <td className={`num${sortKey === 'matches' ? ' highlight' : ''}`}>{r.matches}</td>
+                                            <td className={`num${sortKey === 'cardsPerMatch' ? ' highlight' : ''}`}>
+                                                {Number(r.cardsPerMatch).toFixed(2)}
+                                            </td>
+                                            <td className={`num${sortKey === 'foulsPerMatch' ? ' highlight' : ''}`}>
+                                                {(r.matches ? r.totalFouls / r.matches : 0).toFixed(2)}
+                                            </td>
+                                            <td className={`num${sortKey === 'totalCards' ? ' highlight' : ''}`}>{r.totalCards}</td>
+                                            <td className={`num${sortKey === 'homeCards' ? ' highlight' : ''}`}>{r.homeCards}</td>
+                                            <td className={`num${sortKey === 'awayCards' ? ' highlight' : ''}`}>{r.awayCards}</td>
+                                            <td className={`num${sortKey === 'penalties' ? ' highlight' : ''}`}>{r.penalties}</td>
+                                            <td className={`num${sortKey === 'totalFouls' ? ' highlight' : ''}`}>{r.totalFouls}</td>
+                                        </tr>
+                                    ))}
                                     </tbody>
                                 </table>
 
@@ -373,8 +364,9 @@ export default function RefereeHub() {
     )
 }
 
-/* ===== Helpers ===== */
+/* ===== Helper functions and components ===== */
 
+/** Extract the numeric value for a given sort key from a RefereeStats row. */
 function getSortValue(r: RefereeStats, key: SortKey): number {
     switch (key) {
         case 'matches':       return r.matches
@@ -388,6 +380,7 @@ function getSortValue(r: RefereeStats, key: SortKey): number {
     }
 }
 
+/** Reusable labelled form field wrapper. */
 function Field({ label, children }: { label: string; children: ReactNode }) {
     return (
         <label className="field">
@@ -397,11 +390,12 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     )
 }
 
+/** Sortable table header - highlights when active, toggles direction on click. */
 function SortTh({
-    children,
-    active,
-    onClick,
-}: {
+                    children,
+                    active,
+                    onClick,
+                }: {
     children: ReactNode
     active: boolean
     onClick: () => void

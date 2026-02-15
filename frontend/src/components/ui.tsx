@@ -1,10 +1,19 @@
-// src/components/ui.tsx
+/**
+ * ui.tsx - Reusable UI primitive components.
+ *
+ * A lightweight component library providing styled building blocks
+ * used across the auth pages (LoginPage, RegisterPage). These wrap
+ * raw HTML elements with consistent Tailwind utility classes.
+ *
+ */
+
 import * as React from "react"
 
 export function cx(...classes: Array<string | false | null | undefined>) {
     return classes.filter(Boolean).join(" ")
 }
 
+/** Card container - rounded border with subtle shadow. */
 export function Card({
                          className,
                          ...props
@@ -20,6 +29,7 @@ export function Card({
     )
 }
 
+/** Card header - bordered bottom section for titles. */
 export function CardHeader({
                                className,
                                ...props
@@ -29,6 +39,7 @@ export function CardHeader({
     )
 }
 
+/** Card title - semibold heading inside a CardHeader. */
 export function CardTitle({
                               className,
                               ...props
@@ -36,6 +47,7 @@ export function CardTitle({
     return <h3 className={cx("text-base font-semibold", className)} {...props} />
 }
 
+/** Card content - padded body area below the header. */
 export function CardContent({
                                 className,
                                 ...props
@@ -43,6 +55,7 @@ export function CardContent({
     return <div className={cx("px-4 py-4", className)} {...props} />
 }
 
+/** Form field label - small, medium-weight text above an input. */
 export function Label({
                           className,
                           ...props
@@ -50,6 +63,10 @@ export function Label({
     return <label className={cx("text-sm font-medium text-slate-700", className)} {...props} />
 }
 
+/**
+ * Styled text input with focus ring and disabled states.
+ * Accepts all standard HTML input attributes via props spread.
+ */
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
     return (
         <input
@@ -65,6 +82,14 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
     )
 }
 
+/**
+ * Styled button with three visual variants:
+ *   - "primary": Dark background (slate-900), white text - main actions
+ *   - "secondary": Light background (slate-100), dark text - secondary actions
+ *   - "danger": Red background (rose-600), white text - destructive actions
+ *
+ * All variants include disabled styling and cursor changes.
+ */
 export function Button({
                            className,
                            variant = "primary",
@@ -89,6 +114,12 @@ export function Button({
     )
 }
 
+/**
+ * Alert/status message box with colour-coded variants:
+ *   - "error": Rose/red border and background - validation errors, failures
+ *   - "success": Emerald/green - confirmation messages
+ *   - "info": Neutral slate - informational notices
+ */
 export function Alert({
                           kind,
                           children,
