@@ -18,13 +18,10 @@ import java.util.List;
 /**
  * Service responsible for bulk syncing fixture data from the external API into PostgreSQL.
  *
- * This is the PRIMARY ingestion entry point for match data. The workflow is:
+ * This is the primary ingestion entry point for match data. The workflow is:
  *   1. Admin triggers a sync (via FixtureController) for a date + optional league/season.
  *   2. This service calls ApiSportsClient.getFixturesByDate() to fetch all matching fixtures.
  *   3. Each API response item is mapped to a FixtureEntity, with:
- *       - League info upserted into the leagues table (if not already present).
- *       - Referee name parsed and normalised via RefereeService.getOrCreateId(),
- *         which splits "Name, Country" format, deduplicates, and assigns a stable referee_id.
  *   4. All fixtures are saved via repo.saveAll() within a single @Transactional boundary.
  *
  */
@@ -47,10 +44,10 @@ public class FixtureBulkSyncService {
     /**
      * Sync all fixtures for a given date from the external API into the database.
      *
-     * @param date      The match date to sync (e.g. 2025-01-15)
-     * @param league    Optional API-Football league ID filter (e.g. 39 = Premier League)
-     * @param season    Optional season year filter (e.g. 2024 = 2024/25 season)
-     * @param timezone  Timezone for the API query (defaults to Europe/London in controller)
+     * @param date      The match date to sync
+     * @param league    Optional API-Football league ID filter
+     * @param season    Optional season year filter
+     * @param timezone  Timezone for the API query
      * @return          A summary record of how many fixtures were upserted
      */
     @Transactional
@@ -69,7 +66,6 @@ public class FixtureBulkSyncService {
 
         // Step 3 Pre-check which fixture IDs already exist in our DB.
         // This is needed because FixtureEntity uses a manually assigned @Id (fixtureId from the API),
-        // so JPA can't automatically tell whether to INSERT or UPDATE.
         List<Long> incomingIds = new ArrayList<>();
         for (JsonNode item : root.path("response")) {
             incomingIds.add(item.path("fixture").path("id").asLong());
@@ -116,7 +112,7 @@ public class FixtureBulkSyncService {
             String homeTeamName = item.path("teams").path("home").path("name").asText(null);
             String awayTeamName = item.path("teams").path("away").path("name").asText(null);
 
-            // Extract final scores (null if match hasn't been played yet)
+            // Extract final scores
             JsonNode goalsNode = item.path("goals");
             Integer homeScore = goalsNode.path("home").isNull() || goalsNode.path("home").isMissingNode()
                     ? null : goalsNode.path("home").asInt();

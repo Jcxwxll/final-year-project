@@ -6,11 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Service responsible for normalising and deduplicating referee identities.
  *
- * The external API provides referee names in inconsistent formats:
- *   - "Anthony Taylor, England"
- *   - "Anthony Taylor"
- *   - "A. Taylor"
- *   - null / "N/A"
+ * The external API provides referee names in inconsistent formats
  *
  * This service:
  *   1. Splits the raw string into name + country (on the last ", " delimiter).
@@ -18,9 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
  *   3. If found: returns the existing ID (and backfills country if it was previously null).
  *   4. If not found: creates a new referee record and returns the new ID.
  *
- * The name-based matching can create duplicates for referees whose
- * names appear in different forms (e.g. "A. Taylor" vs "Anthony Taylor"). The admin
- * duplicate-merge feature (RefereeAnalysisController.mergeReferees) handles these cases.
  */
 @Service
 public class RefereeService {
@@ -34,7 +27,7 @@ public class RefereeService {
     /**
      * Get or create a normalised referee ID from a raw API string.
      *
-     * @param rawName The raw referee string from the API (e.g. "Anthony Taylor, England")
+     * @param rawName The raw referee string from the API
      * @return The referee's database ID, or null if the input is null/blank/invalid
      */
     @Transactional

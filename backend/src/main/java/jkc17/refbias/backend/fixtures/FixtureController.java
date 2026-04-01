@@ -98,13 +98,13 @@ public class FixtureController {
         return repo.findByUpdatedAtBeforeOrderByUpdatedAtDesc(before, pageable);
     }
 
-    /** Get events for a fixture (cards, goals, etc.) - read from DB. */
+    /** Get events for a fixture - read from DB. */
     @GetMapping("/{id}/events")
     public List<FixtureEventEntity> getEvents(@PathVariable long id) {
         return eventRepo.findByFixtureIdOrderByElapsedAscExtraAsc(id);
     }
 
-    /** Get team stats for a fixture (fouls, possession, etc.) - read from DB. */
+    /** Get team stats for a fixture - read from DB. */
     @GetMapping("/{id}/stats")
     public List<FixtureTeamStatEntity> getStats(@PathVariable long id) {
         return statRepo.findByFixtureId(id);
@@ -121,16 +121,11 @@ public class FixtureController {
 
     // ======================== ADMIN SYNC ENDPOINTS ========================
 
-    /** Sync a single fixture by ID from the external API (rarely used directly). */
     @PostMapping("/{id}/sync")
     public FixtureEntity sync(@PathVariable long id) {
         return sync.syncFixture(id);
     }
 
-    /**
-     * Sync all fixtures for a single date. By default also enriches (events + stats).
-     * This is the simpler sync endpoint - for multi-day operations, use sync-range.
-     */
     @PostMapping("/sync")
     public BulkSyncAndEnrichResult syncByDate(
             @RequestParam LocalDate date,
@@ -211,11 +206,11 @@ public class FixtureController {
         try {
             // Iterate day-by-day through the date range
             for (LocalDate d = fromDate; !d.isAfter(toDate); d = d.plusDays(1)) {
-                // Phase 1: Sync fixtures for this date from the external API
+                // Sync fixtures for this date from the external API
                 var syncResult = bulk.syncByDate(d, league, season, timezone);
                 totalFixtures += syncResult.upserted();
 
-                // Phase 2: Enrich each fixture with events + stats (if enabled)
+                // Enrich each fixture with events + stats (if enabled)
                 if (doEnrich) {
                     var enrichResult = enrich.enrichByDate(d, league, season);
                     totalEnriched += enrichResult.fixturesEnriched();

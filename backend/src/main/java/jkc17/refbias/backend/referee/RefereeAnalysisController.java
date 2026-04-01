@@ -13,8 +13,6 @@ import java.util.Map;
 /**
  * REST controller providing all READ endpoints for the referee analysis frontend.
  *
- * This is the main API consumed by the React frontend. It provides:
- *
  *   LOOKUP / FILTER DATA:
  *     GET /api/referee-analysis/leagues      -> Available leagues for filter dropdowns
  *     GET /api/referee-analysis/seasons      -> Available seasons for filter dropdowns
@@ -36,7 +34,7 @@ import java.util.Map;
  *     GET  /api/referee-analysis/duplicates       -> Find potential duplicate referees
  *     POST /api/referee-analysis/merge-referees   -> Merge two referee records
  *
- * All GET endpoints are public (no auth required) as per SecurityConfig.
+ * All GET endpoints are public (no auth required).
  * POST endpoints (merge) require ADMIN role.
  */
 @RestController
@@ -50,7 +48,7 @@ public class RefereeAnalysisController {
     private final FixtureEventRepository eventRepo;
     private final FixtureTeamStatRepository statRepo;
 
-    // Simple DTOs for API responses (Java records = immutable, auto-generate equals/hashCode/toString)
+    // Simple DTOs for API responses
     public record RefereeSummary(Long id, String name, String country) {}
     public record LeagueOption(Integer id, String name, String country) {}
     public record SeasonOption(Integer year, String label) {}
@@ -168,8 +166,6 @@ public class RefereeAnalysisController {
 
     /**
      * Per-team breakdown showing cards/fouls/penalties for each team this referee has officiated.
-     * This is key for the bias analysis - it reveals if a referee is consistently harsher
-     * on specific teams versus others.
      */
     @GetMapping("/referees/{id}/teams")
     public List<RefereeTeamDto> refereeTeamBreakdown(@PathVariable Long id) {
@@ -213,7 +209,6 @@ public class RefereeAnalysisController {
 
     /**
      * Full match detail: fixture info + all events + all team stats.
-     * Consumed by the MatchPage component on the frontend.
      */
     @GetMapping("/matches/{fixtureId}")
     public MatchDetailDto matchDetail(@PathVariable Long fixtureId) {
@@ -274,9 +269,7 @@ public class RefereeAnalysisController {
      *
      * Reassigns all fixtures from sourceId to targetId, then deletes the source referee.
      * This handles cases where the API provides inconsistent name formats for the same person
-     * (e.g. "A. Taylor" and "Anthony Taylor").
      *
-     * If the target has no country but the source does, the country is preserved.
      */
     @PostMapping("/merge-referees")
     @Transactional

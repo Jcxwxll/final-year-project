@@ -12,18 +12,12 @@ import java.util.List;
 /**
  * Service layer for computing referee analysis statistics.
  *
- * This service acts as a thin adapter between the controller and the heavy SQL query
+ * This service acts as a thin adapter between the controller and the SQL query
  * in FixtureRepository.aggregateRefereeStats(). Its responsibilities:
  *
  *   1. Convert LocalDate filter params to OffsetDateTime (UTC) for the SQL query.
- *   2. Apply safe defaults (limit clamping) to prevent abuse.
+ *   2. Apply safe defaults to prevent abuse.
  *   3. Map the raw database projection (RefereeAggregateRow) to a clean DTO (RefereeStats).
- *
- * The actual statistical computation happens in the native SQL query, which:
- *   - JOINs fixtures -> fixture_team_stats -> fixture_events -> referees
- *   - Uses CTEs to pre-aggregate home/away stats per fixture
- *   - Calculates: total cards, cards per match, home/away splits, fouls, penalties
- *   - Supports filtering by referee, league, season, and date range
  *
  */
 @Service

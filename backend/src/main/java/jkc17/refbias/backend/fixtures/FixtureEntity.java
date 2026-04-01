@@ -24,7 +24,7 @@ public class FixtureEntity implements Persistable<Long> {
     private Long fixtureId;           // API-Football's fixture ID (externally assigned)
 
     @Column(name = "referee")
-    private String referee;            // Raw referee string from API (e.g. "A. Taylor, England")
+    private String referee;            // Raw referee string from API
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;         // Last time this record was synced/updated
@@ -65,7 +65,7 @@ public class FixtureEntity implements Persistable<Long> {
     @Transient
     private boolean isNew = true;
 
-    /** After loading from DB or persisting, the entity is no longer "new". */
+    /** After loading from DB or persisting, the entity is no longer new. */
     @PostLoad
     @PostPersist
     void markNotNew() {
@@ -87,7 +87,7 @@ public class FixtureEntity implements Persistable<Long> {
         this.isNew = false;
     }
 
-    /** Auto-set updatedAt timestamp before every INSERT or UPDATE. */
+    /** Auto set updatedAt timestamp before every INSERT or UPDATE. */
     @PrePersist
     @PreUpdate
     void touch() {

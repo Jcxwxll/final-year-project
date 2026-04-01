@@ -56,7 +56,6 @@ public interface FixtureRepository extends JpaRepository<FixtureEntity, Long> {
 
     /**
      * Projection interface for per-match referee data.
-     * Spring Data maps SQL column aliases (e.g. "homeFouls") to getter names (getHomeFouls()).
      */
     interface RefereeMatchRow {
         Long getFixtureId();
@@ -81,9 +80,9 @@ public interface FixtureRepository extends JpaRepository<FixtureEntity, Long> {
      * Fetch all matches officiated by a specific referee, with per-match stats.
      *
      * SQL structure:
-     *   1. "stat_side" CTE: Pivots fixture_team_stats rows into home/away columns per fixture.
-     *   2. "pen_agg" CTE: Counts penalty events per fixture from fixture_events.
-     *   3. Outer query: Joins fixtures → leagues → stat_side → pen_agg, filters by referee/league/season/team.
+     *   1. stat_side CTE: Pivots fixture_team_stats rows into home/away columns per fixture.
+     *   2. pen_agg CTE: Counts penalty events per fixture from fixture_events.
+     *   3. Outer query: Joins fixtures -> leagues -> stat_side -> pen_agg, filters by referee/league/season/team.
      */
     @Query(value = """
 with stat_side as (

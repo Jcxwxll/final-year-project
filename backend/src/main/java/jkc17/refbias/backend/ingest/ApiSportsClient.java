@@ -16,10 +16,6 @@ import java.time.LocalDate;
  *
  * Responsibilities:
  *  - Builds and executes GET requests against the v3 Football API.
- *  - Handles rate limiting via two mechanisms:
- *      1. Proactive throttling: enforces a 250ms minimum gap between requests (~240 req/min).
- *      2. Reactive retry: detects HTTP 429 responses AND rate-limit errors embedded in
- *         the JSON body, then waits and retries up to MAX_RETRIES times.
  *  - Returns raw Jackson JsonNode trees so callers (sync services) can extract what they need.
  *
  */
@@ -153,7 +149,7 @@ public class ApiSportsClient {
     }
 
     /**
-     * Proactive throttle: ensures a minimum gap of REQUEST_DELAY_MS (250ms) between
+     * ensures a minimum gap of REQUEST_DELAY_MS (250ms) between
      * any two requests. Synchronized so that even concurrent threads respect a single
      * shared rate limit across the application.
      */
@@ -168,7 +164,7 @@ public class ApiSportsClient {
 
     /**
      * Parse the wait time from rate limit response headers.
-     * Tries standard retry after first, then X-RateLimit-Reset then falls back to 1 minute.
+     * Tries standard retry after first then X-RateLimit-Reset then falls back to 1 minute.
      */
     private long parseRetryAfter(HttpHeaders headers) {
         String retryAfter = headers.getFirst("Retry-After");

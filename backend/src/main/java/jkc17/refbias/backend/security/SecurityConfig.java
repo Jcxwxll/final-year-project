@@ -23,38 +23,23 @@ import java.util.List;
 /**
  * Spring Security configuration
  *
- * Authentication strategy: SESSION-BASED authentication (not JWT).
- *   - User logs in via /api/auth/login -> Spring creates an HTTP session.
- *   - Session cookie (JSESSIONID) is sent with subsequent requests.
- *   - This is simpler than JWT for a server-rendered/SPA app and avoids
- *     token refresh complexity.
- *
  * Authorisation model:
- *   - PUBLIC: Auth endpoints, all GET requests on referee-analysis and fixtures
+ *   - PUBLIC: Auth endpoints, all GET requests on referee analysis and fixtures
  *     (anyone can browse the referee league table).
- *   - ADMIN only: All POST/mutation endpoints (sync, enrich, merge referees).
+ *   - ADMIN only: All POST/mutation endpoints
  *     These are data management operations that should only be triggered by admins.
- *   - AUTHENTICATED: Everything else (future features like voting/commenting).
+ *   - AUTHENTICATED: Future features like voting/commenting.
  *
- * Password hashing: BCrypt.
- *
- * CSRF: Disabled because the React frontend communicates via JSON API calls,
- * not form submissions. CORS is configured to only allow the React dev server origins.
  */
 @Configuration
 public class SecurityConfig {
 
-    /** BCrypt password encoder - used for hashing passwords on registration and verifying on login. */
+    /** BCrypt password encoder*/
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    /**
-     * Session-backed security context repository.
-     * Stores the SecurityContext in the session,
-     * so it persists across requests within the same session.
-     */
     @Bean
     SecurityContextRepository securityContextRepository() {
         return new HttpSessionSecurityContextRepository();
@@ -75,7 +60,6 @@ public class SecurityConfig {
     /**
      * CORS configuration - allows the React dev server (Vite on port 5173) to
      * make cross-origin requests to the Spring Boot backend (port 8080).
-     * AllowCredentials=true is required for session cookies to be sent cross-origin.
      */
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
@@ -99,7 +83,7 @@ public class SecurityConfig {
     ) throws Exception {
         return http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                .csrf(csrf -> csrf.disable()) // Disabled: API-only backend, no form submissions
+                .csrf(csrf -> csrf.disable()) // API only backend, no form submissions
                 .securityContext(ctx -> ctx.securityContextRepository(contextRepo))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED) // Create session on login
@@ -120,6 +104,12 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/*/enrich").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/*/events/sync").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/fixtures/*/stats/sync").hasRole("ADMIN")
+
+                        // --- INCIDENT endpoints ---
+                        .requestMatchers(HttpMethod.GET, "/api/incidents/**").permitAll()            // Browse incidents/comments
+                        .requestMatchers(HttpMethod.DELETE, "/api/incidents/**").hasRole("ADMIN")    // Moderation
+                        // POST /api/incidents/*, POST /api/incidents/*/vote, POST /api/incidents/*/comments
+                        // fall through to .anyRequest().authenticated() below
 
                         // --- Infrastructure ---
                         .requestMatchers("/actuator/**").permitAll()

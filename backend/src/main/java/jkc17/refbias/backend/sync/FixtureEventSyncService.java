@@ -12,15 +12,7 @@ import java.util.List;
 
 /**
  * Syncs match events (goals, cards, substitutions, VAR decisions) from the external API.
- *
  * Called by FixtureEnrichmentService during the enrichment phase.
- *
- * Strategy: DELETE-then-INSERT.
- *   - All existing events for the fixture are deleted first, then re-inserted from the API.
- *   - This is simpler than diffing individual events (which have no stable external ID)
- *     and ensures we always have the latest data after a re-sync.
- *   - Safe because this runs within a @Transactional boundary - if the insert fails,
- *     the delete is also rolled back.
  *
  * Event types from the API include:
  *   - "Goal" (detail: "Normal Goal", "Penalty", "Own Goal")
