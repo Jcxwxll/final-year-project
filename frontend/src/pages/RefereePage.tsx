@@ -48,8 +48,6 @@ export default function RefereePage() {
 
     /**
      * Per-match history - refetches when filter values change.
-     * React Query's queryKey includes the filter values, so changing any filter
-     * triggers an automatic refetch with the new parameters.
      */
     const matchesQ = useQuery({
         queryKey: ['refereeMatches', refereeId, matchLeague, matchSeason, matchTeam],
@@ -82,8 +80,6 @@ export default function RefereePage() {
 
     /**
      * Client-side sort of the team breakdown table.
-     * Sorting is done in-memory because the dataset (teams per referee) is small
-     * enough that a server round-trip would add unnecessary latency.
      */
     const sortedTeams = useMemo(() => {
         const rows = teamsQ.data ?? []
@@ -255,9 +251,6 @@ export default function RefereePage() {
                 {/* ===== TEAM BREAKDOWN TABLE (right column) ===== */}
                 {/*
                  * This is the most important table for bias analysis.
-                 * It shows how many cards/fouls each team received when
-                 * this referee officiated. A team receiving significantly
-                 * more cards/match than others is a potential bias signal.
                  */}
                 <div className="card">
                     <div className="card-header">
@@ -332,7 +325,7 @@ function StatBox({ label, value, accent }: { label: string; value: string | numb
 /**
  * Extract the numeric sort value from a team breakdown row.
  * Used by the client-side sort in the team breakdown table.
- * All sort operations are descending (highest value first).
+ * All sort operations are descending.
  */
 function getTeamSortVal(t: RefereeTeamBreakdown, key: TeamSort): number {
     switch (key) {

@@ -35,7 +35,7 @@ const sortLabels: Record<SortKey, string> = {
 }
 
 export default function RefereeHub() {
-    // --- Data fetching via React Query (automatic caching + refetching) ---
+    // --- Data fetching via React Query  ---
     const refereesQ = useQuery({ queryKey: ['referees'], queryFn: getReferees })
     const leaguesQ = useQuery({ queryKey: ['leagues'], queryFn: getLeagues })
     const seasonsQ = useQuery({ queryKey: ['seasons'], queryFn: getSeasons })
@@ -131,7 +131,7 @@ export default function RefereeHub() {
         }
     }
 
-    // Build human-readable summary of active filters (shown as tags)
+    // Build readable summary of active filters (shown as tags)
     const activeFilters: string[] = []
     if (league) {
         const l = leaguesQ.data?.find((x) => String(x.id) === league)

@@ -21,6 +21,7 @@ function formatTimestamp(iso: string) {
         + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 }
 
+/** Calculate readable duration string between two ISO timestamps. */
 function durationStr(start: string, end: string) {
     const ms = new Date(end).getTime() - new Date(start).getTime()
     const secs = Math.round(ms / 1000)
@@ -59,7 +60,7 @@ export default function AdminDashboard() {
     )
 
     /**
-     * Sync mutation - triggers the date-range sync on the backend.
+     * Sync mutation — triggers the date-range sync on the backend.
      * useMutation provides: isPending, isError, data, error states.
      * onSettled invalidates all related caches so stats/referees/matches refresh.
      */
@@ -110,7 +111,7 @@ export default function AdminDashboard() {
             <div className="page-header">
                 <h1>Admin Dashboard</h1>
                 <p>
-                    Data synchronisation and enrichment - signed in as{' '}
+                    Data synchronisation and enrichment — signed in as{' '}
                     <strong style={{ color: 'var(--accent)' }}>{user?.username}</strong>
                 </p>
             </div>
@@ -182,8 +183,8 @@ export default function AdminDashboard() {
                             </label>
                         </div>
 
-                        {/* Validation error messages */}
-                        {!rangeValid && fromDate && toDate && (
+                        {/* Validation error messages — only shown for actual date problems */}
+                        {fromDate && toDate && (dayCount === 0 || dayCount > 90) && (
                             <div style={{
                                 background: 'var(--danger-dim)',
                                 color: 'var(--danger)',
@@ -237,7 +238,7 @@ export default function AdminDashboard() {
                         {!m.data && !m.isPending && !m.isError && (
                             <div className="empty-state" style={{ padding: '2rem 1rem' }}>
                                 <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⏳</div>
-                                No sync runs yet - select a date range and run a sync.
+                                No sync runs yet — select a date range and run a sync.
                             </div>
                         )}
 
@@ -259,7 +260,7 @@ export default function AdminDashboard() {
                                     color: 'var(--accent)',
                                     fontWeight: 600,
                                 }}>
-                                    {m.data.fromDate} -> {m.data.toDate} · {m.data.daysProcessed} {m.data.daysProcessed === 1 ? 'day' : 'days'} processed
+                                    {m.data.fromDate} → {m.data.toDate} · {m.data.daysProcessed} {m.data.daysProcessed === 1 ? 'day' : 'days'} processed
                                 </div>
 
                                 <div className="stat-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
@@ -275,7 +276,7 @@ export default function AdminDashboard() {
                 </div>
             </div>
 
-            {/* Sync Run History - audit trail of all previous sync operations */}
+            {/* Sync Run History — audit trail of all previous sync operations */}
             <div className="card" style={{ marginTop: '1.5rem' }}>
                 <div className="card-header">
                     <h2>Sync History</h2>
@@ -321,14 +322,14 @@ export default function AdminDashboard() {
                                     <td style={{ whiteSpace: 'nowrap' }}>
                                         {run.fromDate === run.toDate
                                             ? run.fromDate
-                                            : `${run.fromDate} -> ${run.toDate}`}
+                                            : `${run.fromDate} → ${run.toDate}`}
                                     </td>
                                     <td>
                                         {run.leagueId
                                             ? leagueNames.get(run.leagueId) ?? String(run.leagueId)
-                                            : '-'}
+                                            : '—'}
                                     </td>
-                                    <td className="num">{run.season ?? '-'}</td>
+                                    <td className="num">{run.season ?? '—'}</td>
                                     <td className="num">{run.daysProcessed}</td>
                                     <td className="num">{run.fixturesUpserted}</td>
                                     <td className="num">{run.eventsUpserted}</td>
@@ -339,7 +340,7 @@ export default function AdminDashboard() {
                                     <td style={{ whiteSpace: 'nowrap' }}>
                                         {formatTimestamp(run.finishedAt)}
                                     </td>
-                                    <td>{run.triggeredBy ?? '-'}</td>
+                                    <td>{run.triggeredBy ?? '—'}</td>
                                 </tr>
                             ))}
                             </tbody>
@@ -390,7 +391,7 @@ function groupBySurname(dupes: RefereeDuplicate[]): DuplicateGroup[] {
  *  1. Backend returns potential duplicates (referees sharing a surname).
  *  2. For each group, the referee with the most fixtures is pre-selected as "KEEP" (target).
  *  3. Admin can click "Keep this" on any referee to change the target.
- *  4. Clicking "Merge -> [target]" on a non-target referee triggers the merge.
+ *  4. Clicking "Merge → [target]" on a non-target referee triggers the merge.
  *  5. A confirmation dialog shows before the destructive operation proceeds.
  *  6. After merge, all related query caches are invalidated for fresh data.
  */
@@ -413,7 +414,7 @@ function RefereeDuplicatesPanel() {
             mergeReferees(sourceId, targetId),
         onSuccess: (result) => {
             setLastResult(
-                `Merged "${result.removedName}" -> "${result.keptName}" (${result.fixturesReassigned} fixtures reassigned)`
+                `Merged "${result.removedName}" → "${result.keptName}" (${result.fixturesReassigned} fixtures reassigned)`
             )
             // Invalidate all related caches
             queryClient.invalidateQueries({ queryKey: ['refereeDuplicates'] })
@@ -513,7 +514,7 @@ function RefereeDuplicatesPanel() {
                                             )}
                                         </td>
                                         <td style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                                            {r.country ?? '-'}
+                                            {r.country ?? '—'}
                                         </td>
                                         <td className="num">{r.fixtureCount}</td>
                                         <td>
@@ -550,7 +551,7 @@ function RefereeDuplicatesPanel() {
                                                             }
                                                         }}
                                                     >
-                                                        Merge -> {target.name}
+                                                        Merge → {target.name}
                                                     </button>
                                                 </div>
                                             )}
