@@ -1206,3 +1206,140 @@
 select.form-input {
   cursor: pointer;
 }
+
+/* ===== RECENT MATCHES PAGE ===== */
+.rm-filters {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.rm-filters .field {
+  min-width: 160px;
+}
+
+.rm-date-group {
+  margin-bottom: 1.5rem;
+}
+
+.rm-date-header {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0 0 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 0.5rem;
+}
+
+.rm-match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.rm-match-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.rm-match-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--text-muted);
+}
+
+.rm-match-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rm-league {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.rm-time {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-match-teams {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rm-team {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.rm-team:last-child {
+  text-align: right;
+}
+
+.rm-score {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  min-width: 48px;
+  text-align: center;
+}
+
+.rm-match-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rm-referee {
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+}
+
+.rm-cards {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.rm-card-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rm-card-badge.yellow {
+  background: rgba(234, 179, 8, 0.2);
+  color: #eab308;
+}
+
+.rm-card-badge.red {
+  background: var(--danger-dim);
+  color: var(--danger);
+}

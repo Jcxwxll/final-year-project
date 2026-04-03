@@ -4,6 +4,7 @@ import { RequireAdmin } from './components/ProtectedRoute'
 import AdminDashboard from './pages/AdminDashboard'
 import RefereeHub from './pages/RefereeHub'
 import RefereePage from './pages/RefereePage'
+import RecentMatchesPage from './pages/RecentMatchesPage'
 import MatchPage from './pages/MatchPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -29,7 +30,13 @@ function Nav() {
                             end
                             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                         >
-                            Referee League Table
+                            Referees
+                        </NavLink>
+                        <NavLink
+                            to="/matches"
+                            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                        >
+                            Matches
                         </NavLink>
                         {user?.role === 'ADMIN' && (
                             <NavLink
@@ -87,6 +94,7 @@ export default function App() {
                             <main className="app-main">
                                 <Routes>
                                     <Route path="/" element={<RefereeHub />} />
+                                    <Route path="/matches" element={<RecentMatchesPage />} />
                                     <Route path="/referee/:id" element={<RefereePage />} />
                                     <Route path="/match/:fixtureId" element={<MatchPage />} />
                                     <Route

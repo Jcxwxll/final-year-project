@@ -227,3 +227,37 @@ export function mergeReferees(sourceId: number, targetId: number) {
         body: JSON.stringify({ sourceId, targetId }),
     })
 }
+
+// ======================== RECENT MATCHES ========================
+
+/** A recent match row for the Recent Matches page. */
+export type RecentMatch = {
+    fixtureId: number
+    kickoff: string | null
+    leagueId: number | null
+    leagueName: string | null
+    season: number | null
+    homeTeamId: number
+    homeTeamName: string
+    awayTeamId: number
+    awayTeamName: string
+    homeScore: number | null
+    awayScore: number | null
+    refereeId: number | null
+    refereeName: string | null
+    homeYellows: number
+    awayYellows: number
+    homeReds: number
+    awayReds: number
+}
+
+/** Fetch recent matches ordered by kickoff date, with optional filters. */
+export function getRecentMatches(params?: {
+    league?: number; season?: number; limit?: number
+}) {
+    const qp = new URLSearchParams()
+    if (params?.league != null) qp.set('league', String(params.league))
+    if (params?.season != null) qp.set('season', String(params.season))
+    if (params?.limit != null) qp.set('limit', String(params.limit))
+    return api<RecentMatch[]>(`/api/referee-analysis/recent-matches?${qp}`)
+}
