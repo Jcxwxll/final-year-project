@@ -245,6 +245,46 @@ public class RefereeAnalysisController {
         );
     }
 
+    // ======================== RECENT MATCHES ========================
+
+    public record RecentMatchDto(
+            Long fixtureId, String kickoff,
+            Integer leagueId, String leagueName, Integer season,
+            Integer homeTeamId, String homeTeamName,
+            Integer awayTeamId, String awayTeamName,
+            Integer homeScore, Integer awayScore,
+            Long refereeId, String refereeName,
+            java.math.BigDecimal homeYellows, java.math.BigDecimal awayYellows,
+            java.math.BigDecimal homeReds, java.math.BigDecimal awayReds
+    ) {}
+
+    /**
+     * Fetch recent matches ordered by kickoff date (newest first).
+     * Powers the Recent Matches page on the frontend.
+     * Supports optional league and season filters.
+     */
+    @GetMapping("/recent-matches")
+    public List<RecentMatchDto> recentMatches(
+            @RequestParam(required = false) Integer league,
+            @RequestParam(required = false) Integer season,
+            @RequestParam(required = false, defaultValue = "50") Integer limit
+    ) {
+        int safeLimit = Math.min(Math.max(limit, 1), 200);
+        return fixtureRepo.findRecentMatches(league, season, safeLimit)
+                .stream()
+                .map(r -> new RecentMatchDto(
+                        r.getFixtureId(), r.getKickoff(),
+                        r.getLeagueId(), r.getLeagueName(), r.getSeason(),
+                        r.getHomeTeamId(), r.getHomeTeamName(),
+                        r.getAwayTeamId(), r.getAwayTeamName(),
+                        r.getHomeScore(), r.getAwayScore(),
+                        r.getRefereeId(), r.getRefereeName(),
+                        r.getHomeYellows(), r.getAwayYellows(),
+                        r.getHomeReds(), r.getAwayReds()
+                ))
+                .toList();
+    }
+
     // ======================== ADMIN - DUPLICATE REFEREE MANAGEMENT ========================
 
     public record DuplicateDto(Long id, String name, String country, long fixtureCount) {}

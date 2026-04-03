@@ -335,4 +335,78 @@ limit :limit
             @Param("to") OffsetDateTime to,
             @Param("limit") int limit
     );
+
+    // ======================== RECENT MATCHES ========================
+
+    /**
+     * Projection for the Recent Matches page.
+     * Joins fixture data with league name and referee name, plus card/foul aggregates.
+     */
+    interface RecentMatchRow {
+        Long getFixtureId();
+        String getKickoff();
+        Integer getLeagueId();
+        String getLeagueName();
+        Integer getSeason();
+        Integer getHomeTeamId();
+        String getHomeTeamName();
+        Integer getAwayTeamId();
+        String getAwayTeamName();
+        Integer getHomeScore();
+        Integer getAwayScore();
+        Long getRefereeId();
+        String getRefereeName();
+        BigDecimal getHomeYellows();
+        BigDecimal getAwayYellows();
+        BigDecimal getHomeReds();
+        BigDecimal getAwayReds();
+    }
+
+    /**
+     * Fetch recent matches ordered by kickoff (newest first).
+     * Joins leagues and referees tables for display names.
+     * Includes per-match card counts from fixture_team_stats.
+     * Supports optional league and season filters.
+     */
+    @Query(value = """
+with card_stats as (
+  select
+    s.fixture_id,
+    sum(case when s.stat_type = 'Yellow Cards' and s.team_id = f.home_team_id then coalesce(s.value_number,0) else 0 end) as home_yellows,
+    sum(case when s.stat_type = 'Yellow Cards' and s.team_id = f.away_team_id then coalesce(s.value_number,0) else 0 end) as away_yellows,
+    sum(case when s.stat_type = 'Red Cards' and s.team_id = f.home_team_id then coalesce(s.value_number,0) else 0 end) as home_reds,
+    sum(case when s.stat_type = 'Red Cards' and s.team_id = f.away_team_id then coalesce(s.value_number,0) else 0 end) as away_reds
+  from fixture_team_stats s
+  join fixtures f on f.fixture_id = s.fixture_id
+  group by s.fixture_id
+)
+select
+  f.fixture_id as fixtureId,
+  cast(f.kickoff as text) as kickoff,
+  f.league_id as leagueId,
+  l.name as leagueName,
+  f.season,
+  f.home_team_id as homeTeamId, f.home_team_name as homeTeamName,
+  f.away_team_id as awayTeamId, f.away_team_name as awayTeamName,
+  f.home_score as homeScore, f.away_score as awayScore,
+  f.referee_id as refereeId, r.name as refereeName,
+  coalesce(cs.home_yellows,0) as homeYellows,
+  coalesce(cs.away_yellows,0) as awayYellows,
+  coalesce(cs.home_reds,0) as homeReds,
+  coalesce(cs.away_reds,0) as awayReds
+from fixtures f
+left join leagues l on l.league_id = f.league_id
+left join referees r on r.id = f.referee_id
+left join card_stats cs on cs.fixture_id = f.fixture_id
+where f.kickoff is not null
+  and (:league is null or f.league_id = :league)
+  and (:season is null or f.season = :season)
+order by f.kickoff desc
+limit :limit
+""", nativeQuery = true)
+    List<RecentMatchRow> findRecentMatches(
+            @Param("league") Integer league,
+            @Param("season") Integer season,
+            @Param("limit") int limit
+    );
 }
