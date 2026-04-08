@@ -247,6 +247,28 @@ public class RefereeAnalysisController {
 
     // ======================== RECENT MATCHES ========================
 
+    /**
+     * Calculate contextualised bias indices for all referees.
+     *
+     * Returns per-referee bias scores computed using:
+     *   - League wide baselines (mean + std dev for cards/match, home card %)
+     *   - Bayesian shrinkage (pulling small-sample referees toward the mean)
+     *   - Z-scores (how many std devs from league norms)
+     *   - Combined 0-10 bias index
+     *
+     * Also returns the league baseline stats used for the calculation,
+     * so the frontend can display context (e.g. "league avg: 4.1 cards/match").
+     */
+    @GetMapping("/bias-index")
+    public RefereeAnalysisService.BiasIndexResponse biasIndex(
+            @RequestParam(required = false) Integer league,
+            @RequestParam(required = false) Integer season,
+            @RequestParam(required = false, defaultValue = "5") Integer minMatches
+    ) {
+        int safeMin = Math.max(1, Math.min(minMatches, 50));
+        return service.computeBiasIndex(league, season, safeMin);
+    }
+
     public record RecentMatchDto(
             Long fixtureId, String kickoff,
             Integer leagueId, String leagueName, Integer season,
