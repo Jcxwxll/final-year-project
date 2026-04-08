@@ -457,6 +457,7 @@ export default function MatchPage() {
                             <div className="events-timeline">
                                 {m.events.map((e, i) => {
                                     const isHome = e.teamId === m.homeTeamId
+                                    const teamName = isHome ? m.homeTeamName : m.awayTeamName
                                     const minute = e.elapsed != null
                                         ? `${e.elapsed}'${e.extra ? `+${e.extra}` : ''}`
                                         : ''
@@ -470,6 +471,9 @@ export default function MatchPage() {
                                                     <span className="event-comment">{e.comments}</span>
                                                 )}
                                             </div>
+                                            <span className={`team-pill ${isHome ? 'team-pill-home' : 'team-pill-away'}`}>
+                                                {teamName}
+                                            </span>
                                         </div>
                                     )
                                 })}

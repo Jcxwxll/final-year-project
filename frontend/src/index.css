@@ -245,6 +245,12 @@
   color: var(--accent);
 }
 
+/* Semantic stat box colour variants */
+.stat-box.stat-home .value { color: #60a5fa; }
+.stat-box.stat-away .value { color: #f0a080; }
+.stat-box.stat-yellow .value { color: #eab308; }
+.stat-box.stat-red .value { color: var(--danger); }
+
 /* ===== TABLE ===== */
 .data-table-wrap {
   overflow-x: auto;
@@ -333,6 +339,271 @@
 .data-table td.highlight {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* Heatmap cell tinting - relative to average */
+.data-table td.heat-high {
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+  font-weight: 600;
+}
+.data-table td.heat-med {
+  background: rgba(245, 158, 11, 0.10);
+  color: #fbbf24;
+}
+.data-table td.heat-low {
+  background: rgba(16, 185, 129, 0.08);
+  color: #6ee7b7;
+}
+
+/* Semantic cell colours for home/away columns */
+.data-table td.cell-home { color: #93bbfc; }
+.data-table td.cell-away { color: #f0a080; }
+.data-table td.cell-yellow { color: #eab308; }
+.data-table td.cell-red { color: var(--danger); font-weight: 600; }
+
+/* ===== REFEREE PROFILE CARD ===== */
+.referee-profile-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.referee-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.referee-avatar {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  color: white;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+
+.referee-profile-info {
+  flex: 1;
+}
+
+.referee-profile-name {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.referee-profile-meta {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  margin: 0.125rem 0 0;
+}
+
+.referee-profile-bias {
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.bias-label {
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.bias-donut {
+  position: relative;
+  display: inline-block;
+}
+
+.bias-donut-value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.125rem;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Profile body: stat grid, split bar, sparkline */
+.referee-profile-body {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.profile-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+}
+
+.profile-stat {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
+  text-align: center;
+}
+
+.profile-stat-label {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.profile-stat-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: -0.02em;
+  margin-top: 0.25rem;
+  color: var(--text-primary);
+}
+
+.profile-stat-red .profile-stat-value {
+  color: var(--danger);
+}
+
+/* ===== BIAS CONTEXT (z-score breakdown) ===== */
+.bias-context {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  background: var(--bg-elevated);
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+
+.bias-context-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.bias-context-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+  min-width: 160px;
+}
+
+.bias-z {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 0.875rem;
+  min-width: 64px;
+}
+
+.bias-z.z-normal { color: var(--accent); }
+.bias-z.z-notable { color: var(--warning); }
+.bias-z.z-extreme { color: var(--danger); }
+
+.bias-context-detail {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+}
+
+/* ===== SPLIT BAR ===== */
+.split-bar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.split-bar-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.split-bar {
+  display: flex;
+  height: 36px;
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.split-bar-home {
+  background: rgba(96, 165, 250, 0.35);
+  color: #93bbfc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+}
+
+.split-bar-away {
+  background: rgba(240, 160, 128, 0.3);
+  color: #f0a080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+}
+
+/* ===== SPARKLINE ===== */
+.sparkline-container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.sparkline-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.sparkline-svg {
+  width: 100%;
+  height: auto;
+  max-height: 80px;
+}
+
+/* ===== TEAM PILLS (match events) ===== */
+.team-pill {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.team-pill-home {
+  background: rgba(96, 165, 250, 0.15);
+  color: #93bbfc;
+  border: 1px solid rgba(96, 165, 250, 0.25);
+}
+
+.team-pill-away {
+  background: rgba(240, 160, 128, 0.12);
+  color: #f0a080;
+  border: 1px solid rgba(240, 160, 128, 0.2);
+}
+
+/* Update event row to accommodate the pill */
+.event-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 /* ===== FORMS ===== */

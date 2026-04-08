@@ -17,7 +17,6 @@ function Nav() {
         <header className="app-header">
             <div className="app-header-inner">
                 <Link to="/" className="app-logo">
-                    <div className="app-logo-icon">RB</div>
                     <div className="app-logo-text">
                         Ref<span>Bias</span>
                     </div>

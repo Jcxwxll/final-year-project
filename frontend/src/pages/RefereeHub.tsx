@@ -133,6 +133,15 @@ export default function RefereeHub() {
 
     // Build readable summary of active filters (shown as tags)
     const activeFilters: string[] = []
+
+    /** Compute league-wide averages for heatmap tinting. */
+    const averages = useMemo(() => {
+        const rows = sortedStats
+        if (rows.length === 0) return { cpm: 0, fpm: 0 }
+        const cpmSum = rows.reduce((s, r) => s + Number(r.cardsPerMatch), 0)
+        const fpmSum = rows.reduce((s, r) => s + (r.matches ? r.totalFouls / r.matches : 0), 0)
+        return { cpm: cpmSum / rows.length, fpm: fpmSum / rows.length }
+    }, [sortedStats])
     if (league) {
         const l = leaguesQ.data?.find((x) => String(x.id) === league)
         activeFilters.push(l ? l.name : `League ${league}`)
@@ -327,7 +336,10 @@ export default function RefereeHub() {
                                     </tr>
                                     </thead>
                                     <tbody>
-                                    {sortedStats.map((r, i) => (
+                                    {sortedStats.map((r, i) => {
+                                        const cpm = Number(r.cardsPerMatch)
+                                        const fpm = r.matches ? r.totalFouls / r.matches : 0
+                                        return (
                                         <tr key={r.refereeId}>
                                             <td className="num" style={{ color: 'var(--text-muted)' }}>{i + 1}</td>
                                             <td className="name">
@@ -336,19 +348,20 @@ export default function RefereeHub() {
                                                 </Link>
                                             </td>
                                             <td className={`num${sortKey === 'matches' ? ' highlight' : ''}`}>{r.matches}</td>
-                                            <td className={`num${sortKey === 'cardsPerMatch' ? ' highlight' : ''}`}>
-                                                {Number(r.cardsPerMatch).toFixed(2)}
+                                            <td className={`num ${heatClass(cpm, averages.cpm)}${sortKey === 'cardsPerMatch' ? ' highlight' : ''}`}>
+                                                {cpm.toFixed(2)}
                                             </td>
-                                            <td className={`num${sortKey === 'foulsPerMatch' ? ' highlight' : ''}`}>
-                                                {(r.matches ? r.totalFouls / r.matches : 0).toFixed(2)}
+                                            <td className={`num ${heatClass(fpm, averages.fpm)}${sortKey === 'foulsPerMatch' ? ' highlight' : ''}`}>
+                                                {fpm.toFixed(2)}
                                             </td>
                                             <td className={`num${sortKey === 'totalCards' ? ' highlight' : ''}`}>{r.totalCards}</td>
-                                            <td className={`num${sortKey === 'homeCards' ? ' highlight' : ''}`}>{r.homeCards}</td>
-                                            <td className={`num${sortKey === 'awayCards' ? ' highlight' : ''}`}>{r.awayCards}</td>
+                                            <td className={`num cell-home${sortKey === 'homeCards' ? ' highlight' : ''}`}>{r.homeCards}</td>
+                                            <td className={`num cell-away${sortKey === 'awayCards' ? ' highlight' : ''}`}>{r.awayCards}</td>
                                             <td className={`num${sortKey === 'penalties' ? ' highlight' : ''}`}>{r.penalties}</td>
                                             <td className={`num${sortKey === 'totalFouls' ? ' highlight' : ''}`}>{r.totalFouls}</td>
                                         </tr>
-                                    ))}
+                                        )
+                                    })}
                                     </tbody>
                                 </table>
 
@@ -378,6 +391,16 @@ function getSortValue(r: RefereeStats, key: SortKey): number {
         case 'penalties':     return r.penalties
         case 'totalFouls':    return r.totalFouls
     }
+}
+
+/** Return a CSS class for heatmap-tinting a cell based on deviation from average. */
+function heatClass(value: number, average: number): string {
+    if (average === 0) return ''
+    const ratio = value / average
+    if (ratio >= 1.4) return 'heat-high'
+    if (ratio >= 1.15) return 'heat-med'
+    if (ratio <= 0.7) return 'heat-low'
+    return ''
 }
 
 /** Reusable labelled form field wrapper. */

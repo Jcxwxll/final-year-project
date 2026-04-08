@@ -261,3 +261,46 @@ export function getRecentMatches(params?: {
     if (params?.limit != null) qp.set('limit', String(params.limit))
     return api<RecentMatch[]>(`/api/referee-analysis/recent-matches?${qp}`)
 }
+
+// ======================== BIAS INDEX ========================
+
+/** League-wide baseline stats used as the reference point. */
+export type LeagueBaseline = {
+    meanCardsPerMatch: number
+    stdCardsPerMatch: number
+    meanHomeCardPct: number
+    stdHomeCardPct: number
+    refereesAnalysed: number
+    minMatchesThreshold: number
+}
+
+/** Per-referee bias index result with full statistical breakdown. */
+export type BiasIndexResult = {
+    refereeId: number
+    refereeName: string
+    matches: number
+    cardsPerMatch: number        // Raw observed
+    homeCardPct: number          // Raw observed (0-100)
+    shrunkCpm: number            // After Bayesian shrinkage
+    shrunkHomeCardPct: number    // After Bayesian shrinkage
+    cpmZScore: number            // Std devs from league mean
+    homeCardPctZScore: number    // Std devs from league mean
+    biasIndex: number            // Combined 0-10 index
+}
+
+/** Full bias index response: per-referee results + league baseline. */
+export type BiasIndexResponse = {
+    referees: BiasIndexResult[]
+    baseline: LeagueBaseline
+}
+
+/** Fetch bias indices for all qualifying referees. */
+export function getBiasIndex(params?: {
+    league?: number; season?: number; minMatches?: number
+}) {
+    const qp = new URLSearchParams()
+    if (params?.league != null) qp.set('league', String(params.league))
+    if (params?.season != null) qp.set('season', String(params.season))
+    if (params?.minMatches != null) qp.set('minMatches', String(params.minMatches))
+    return api<BiasIndexResponse>(`/api/referee-analysis/bias-index?${qp}`)
+}
