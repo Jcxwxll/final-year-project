@@ -22,8 +22,12 @@ public interface FixtureRepository extends JpaRepository<FixtureEntity, Long> {
     List<FixtureEntity> findByUpdatedAtBeforeOrderByUpdatedAtDesc(Instant before, Pageable pageable);
 
     /**
-     * Find fixture IDs within a kickoff date range, with optional league/season filters.
-     * Used by FixtureEnrichmentService to find which fixtures need enrichment.
+     * Find fixture IDs within a kickoff date range that have NOT yet been enriched
+     * (no events recorded). Used by FixtureEnrichmentService to avoid re-fetching
+     * events and stats for fixtures that were already enriched in a previous run.
+     *
+     * The NOT EXISTS subquery against FixtureEventEntity is the cheap way to detect
+     * unenriched fixtures without needing a separate `enriched_at` column.
      */
     @Query("""
         select f.fixtureId
@@ -31,6 +35,9 @@ public interface FixtureRepository extends JpaRepository<FixtureEntity, Long> {
         where f.kickoff >= :from and f.kickoff < :to
           and (:league is null or f.leagueId = :league)
           and (:season is null or f.season = :season)
+          and not exists (
+              select 1 from FixtureEventEntity e where e.fixtureId = f.fixtureId
+          )
         """)
     List<Long> findFixtureIdsByKickoffBetween(
             @Param("from") OffsetDateTime from,
