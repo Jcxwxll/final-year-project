@@ -30,10 +30,8 @@
 - Merged separate referee and referee stats pages into a single Referee Hub with a searchable sidebar and filterable stats table.
 - The project became demonstrable end-to-end (backend + frontend) rather than API-only.
 
-## Week 5 [w/c 02/02/2026]
 
-
-## Week 6 [w/c 09/02/2026]
+## Week 5 [w/c 09/02/2026]
 
 - Added date-range sync support so admins can sync multiple days (up to 90) in a single operation instead of one date at a time.
 - Implemented rate-limit handling in ApiSportsClient with both proactive throttling (250ms minimum gap between requests) and reactive retry (429 detection, up to 5 retries).
@@ -41,7 +39,7 @@
 - Added database storage for sync run history providing a full audit trail of who synced what, when, and whether it succeeded.
 - Introduced session-based authentication using Spring Security with BCrypt password hashing, and locked admin pages behind role-based access control.
 
-## Week 7 [w/c 16/02/2026]
+## Week 6 [w/c 16/02/2026]
 
 - Added individual referee detail pages showing career overview stats, a filterable match history table, and a per-team breakdown table for identifying potential bias patterns.
 - Added individual match detail pages with side by side stat comparisons and a chronological events timeline (goals, cards, subs, VAR decisions).
@@ -50,9 +48,31 @@
 - Added fixture scores (home/away) to the match details page (V13 migration).
 - Added detailed code comments across all backend service classes explaining design decisions, data flow, and system integration points.
 
-## Week 8 [w/c 23/02/2026]
+## Week 7 [w/c 23/02/2026]
 
 - Added comprehensive code comments across all remaining frontend files: 
 - Fixed a validation bug on the Admin Dashboard where the date range error message displayed immediately on page load even when dates were valid, caused by the error condition checking for a missing league selection rather than an actual date problem.
 
+## Week 8 [w/c 23/03/2026]
+- Implemented the voting and discussion system for controversial decisions (Objective 5 from the interim report).
+- Built the full backend stack in a new incident package: IncidentEntity, VoteEntity, CommentEntity, three repositories, IncidentService, and IncidentController exposing 7 REST endpoints.
+- Implemented the anti-herding design from the interim report: vote tallies are only revealed to a user after they have cast their own vote, preventing social influence bias.
+- Added the frontend incidents.ts API module and extended MatchPage with a "Controversial Decisions" panel including incident creation form, vote buttons, hidden tallies, and expandable comment threads.
+- Added a dedicated Recent Matches page accessed via a new top-level nav link, addressing the navigation pain point of needing multiple clicks to reach individual matches.
+- Reorganised the top nav into two main items (Referees, Matches) plus the existing Admin link.
 
+## Week 9 [w/c 30/03/2026]
+- Major visual overhaul of the frontend, introducing a semantic colour palette layered on top of the existing dark theme.
+- Redesigned the referee profile page with a new profile card containing an avatar circle (initials with a unique hue derived from the name), bias index donut gauge with green→amber→red gradient, semantic stat boxes, home/away split bar, and an SVG sparkline showing cards-per-match across recent matches.
+- Added heatmap tinting to the league table - cards/match and fouls/match cells are tinted relative to the average across visible referees, with home/away columns getting consistent blue/coral colours so patterns jump out before reading the numbers.
+- Updated the match events timeline with team-attributed colour pills so users can see at a glance which team each decision belongs to.
+- Built the proper statistical bias index on the backend, replacing the crude client-side prototype. Implemented in RefereeAnalysisService using league-wide baselines (mean and sample standard deviation), Bayesian shrinkage to handle small sample sizes, and z-scores combined via Euclidean distance scaled to a 0–10 index.
+- Added the /bias-index endpoint returning per-referee results plus the league baseline used for the computation, so the frontend has full transparency into how each score was derived.
+- Updated the referee profile page to consume the real backend bias index, adding a z-score context panel that shows each component (cards/match z-score, home card % z-score) with colour coding by magnitude (green for ±0–1σ, amber for ±1–2σ, red for ±2σ+), plus the shrunk values and league averages for transparency.
+
+## Week 10 [w/c 06/04/2026]
+- Built the Bias Analysis page, addressing the gap that the stat pipeline was previously only visible on individual referee pages.
+- The Bias Analysis page features filters for league/season/min-matches, a League Baseline card showing the mean and standard deviation for cards/match and home card % across all qualifying referees, and a leaderboard ranked by bias index with each row showing rank, avatar, name, both z-scores in colour, and the bias donut.
+- Built the Compare Referees page allowing side-by-side comparison of any two referees - each panel shows the avatar, bias donut, full stat breakdown with semantic colours, z-scores, and home/away split bar.
+- Added a centre divider with directional arrows pointing toward whichever referee has the higher value for each metric, with the absolute difference shown — useful for quickly identifying contrasts.
+- Updated the top nav with five items (Referees, Bias Analysis, Compare, Matches, Admin)
