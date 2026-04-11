@@ -1943,9 +1943,25 @@ select.form-input {
 }
 
 .diff-arrow-value {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: baseline;
   gap: 0.25rem;
+  width: 100%;
+}
+
+.diff-arrow-slot {
+  font-size: 0.875rem;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.diff-arrow-slot.left {
+  text-align: right;
+}
+
+.diff-arrow-slot.right {
+  text-align: left;
 }
 
 .diff-arrow-symbol {

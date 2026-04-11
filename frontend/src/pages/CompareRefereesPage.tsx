@@ -10,8 +10,11 @@ import {
 } from '../components/RefereeVisuals'
 
 /**
- * CompareRefereesPage - pick two referees and view their stats side by side.
+ * CompareRefereesPage — pick two referees and view their stats side by side.
  *
+ * Useful for the dissertation analysis chapter when picking illustrative
+ * examples (e.g. comparing the most "biased" referee with a "neutral" one,
+ * or comparing two referees from the same league).
  */
 
 export default function CompareRefereesPage() {
@@ -257,17 +260,21 @@ function DiffArrow({
 }) {
     const diff = Math.abs(a - b)
     const diffStr = format(diff)
-    let arrow: string
-    if (a > b) arrow = '◀'
-    else if (b > a) arrow = '▶'
-    else arrow = '='
+    const direction: 'left' | 'right' | 'equal' =
+        a > b ? 'left' : b > a ? 'right' : 'equal'
 
     return (
         <div className="diff-arrow-row">
             <div className="diff-arrow-label">{label}</div>
             <div className="diff-arrow-value">
-                <span className="diff-arrow-symbol">{arrow}</span>
+                <span className="diff-arrow-slot left">
+                    {direction === 'left' && '◀'}
+                </span>
                 <span className="diff-arrow-amount">{diffStr}</span>
+                <span className="diff-arrow-slot right">
+                    {direction === 'right' && '▶'}
+                    {direction === 'equal' && '='}
+                </span>
             </div>
         </div>
     )
