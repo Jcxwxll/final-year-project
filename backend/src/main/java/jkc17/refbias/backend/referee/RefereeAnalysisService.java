@@ -89,7 +89,8 @@ public class RefereeAnalysisService {
                 r.getTotalCards(),   // all yellows + all reds
                 r.getCardsPerMatch(),// totalCards / matches
 
-                r.getPenalties()
+                r.getPenalties(),
+                r.getPrimaryLeague()
         );
     }
 
@@ -121,7 +122,8 @@ public class RefereeAnalysisService {
             BigDecimal totalCards,      // Grand total cards across all matches
             BigDecimal cardsPerMatch,   // Average cards per match officiated
 
-            long penalties
+            long penalties,
+            String primaryLeague
     ) {}
 
     // ======================== BIAS INDEX ========================
@@ -235,7 +237,8 @@ public class RefereeAnalysisService {
                 round2(observedCpm), round2(observedHcp),
                 round2(shrunkCpm), round2(shrunkHcp),
                 round2(zCpm), round2(zHcp),
-                round2(biasIndex)
+                round2(biasIndex),
+                r.primaryLeague()
         );
     }
 
@@ -253,8 +256,7 @@ public class RefereeAnalysisService {
      * Per-referee bias index result.
      *
      * Contains the full statistical pipeline output so the frontend can display
-     * any level of detail - from just the biasIndex number to a full breakdown
-     * of shrinkage and z-scores.
+     * any level of detail
      */
     public record BiasIndexResult(
             Long refereeId,
@@ -270,7 +272,8 @@ public class RefereeAnalysisService {
             double cpmZScore,           // Std devs from league mean (shrunk cards/match)
             double homeCardPctZScore,   // Std devs from league mean (shrunk home card %)
 
-            double biasIndex            // Combined 0-10 index (higher = more deviant from league norms)
+            double biasIndex,           // Combined 0-10 index (higher = more deviant from league norms)
+            String primaryLeague        // The league this referee officiates most in (for context/export)
     ) {}
 
     /**

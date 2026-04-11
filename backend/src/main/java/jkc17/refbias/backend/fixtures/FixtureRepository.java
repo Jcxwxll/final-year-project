@@ -249,6 +249,7 @@ select distinct t.id as teamId, t.name as teamName from (
         BigDecimal getCardsPerMatch();   // totalCards / matches
 
         long getPenalties();
+        String getPrimaryLeague();
     }
 
     /**
@@ -320,7 +321,17 @@ select
         coalesce(sum(ss.home_reds),0)    + coalesce(sum(ss.away_reds),0)
       ) / nullif(count(*),0)
     ) as cardsPerMatch,
-    coalesce(sum(pa.penalties),0)::bigint as penalties
+    coalesce(sum(pa.penalties),0)::bigint as penalties,
+    (
+      select l.name from fixtures f2
+      left join leagues l on l.league_id = f2.league_id
+      where f2.referee_id = r.id and f2.league_id is not null
+        and (:league is null or f2.league_id = :league)
+        and (:season is null or f2.season = :season)
+      group by l.name
+      order by count(*) desc, l.name asc
+      limit 1
+    ) as primaryLeague
 from fixtures f
 join referees r on r.id = f.referee_id
 left join stat_side ss on ss.fixture_id = f.fixture_id
