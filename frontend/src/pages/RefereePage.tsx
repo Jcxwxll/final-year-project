@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
     getReferee, getRefereeStats, getRefereeMatches,
@@ -84,6 +84,7 @@ function Sparkline({ dataPoints, average }: { dataPoints: number[]; average: num
 
 export default function RefereePage() {
     const { id } = useParams<{ id: string }>()
+    const navigate = useNavigate()
     const refereeId = Number(id)
 
     const [matchLeague, setMatchLeague] = useState('')
@@ -185,7 +186,7 @@ export default function RefereePage() {
         <div>
             {/* ===== BACK BUTTON ===== */}
             <div style={{ marginBottom: '1rem' }}>
-                <Link to="/" className="btn btn-secondary btn-sm">← Back</Link>
+                <Link to="/" onClick={(e) => { e.preventDefault(); navigate(-1) }} className="btn btn-secondary btn-sm">← Back</Link>
             </div>
 
             {/* ===== PROFILE CARD ===== */}

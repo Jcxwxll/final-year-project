@@ -48,7 +48,7 @@ export default function RecentMatchesPage() {
     })
 
     const grouped = useMemo(() => {
-        if (!matchesQ.data) return new Map()
+        if (!matchesQ.data) return new Map<string, RecentMatch[]>()
         return groupByDate(matchesQ.data)
     }, [matchesQ.data])
 

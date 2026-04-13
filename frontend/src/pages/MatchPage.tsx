@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { getMatchDetail, type MatchEvent } from '../api/referee'
 import {
@@ -357,6 +357,7 @@ function CreateIncidentForm({
 
 export default function MatchPage() {
     const { fixtureId } = useParams<{ fixtureId: string }>()
+    const navigate = useNavigate()
     const id = Number(fixtureId)
     const { user } = useAuth()
     const isAdmin = user?.role === 'ADMIN'
@@ -397,7 +398,7 @@ export default function MatchPage() {
         <div>
             {/* ===== MATCH HEADER ===== */}
             <div className="page-header">
-                <Link to="/" className="btn btn-secondary btn-sm" style={{ marginBottom: '0.5rem' }}>← Back</Link>
+                <Link to="/" onClick={(e) => { e.preventDefault(); navigate(-1) }} className="btn btn-secondary btn-sm" style={{ marginBottom: '0.5rem' }}>← Back</Link>
                 <div className="match-header-card">
                     <div className="match-header-meta">
                         {m.leagueName && <span>{m.leagueName}</span>}

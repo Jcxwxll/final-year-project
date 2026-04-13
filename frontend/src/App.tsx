@@ -7,6 +7,7 @@ import RefereePage from './pages/RefereePage'
 import RecentMatchesPage from './pages/RecentMatchesPage'
 import BiasAnalysisPage from './pages/BiasAnalysisPage'
 import CompareRefereesPage from './pages/CompareRefereesPage'
+import MethodologyPage from './pages/MethodologyPage'
 import MatchPage from './pages/MatchPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -50,6 +51,12 @@ function Nav() {
                             className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                         >
                             Matches
+                        </NavLink>
+                        <NavLink
+                            to="/methodology"
+                            className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                        >
+                            Methodology
                         </NavLink>
                         {user?.role === 'ADMIN' && (
                             <NavLink
@@ -109,6 +116,7 @@ export default function App() {
                                     <Route path="/" element={<RefereeHub />} />
                                     <Route path="/bias" element={<BiasAnalysisPage />} />
                                     <Route path="/compare" element={<CompareRefereesPage />} />
+                                    <Route path="/methodology" element={<MethodologyPage />} />
                                     <Route path="/matches" element={<RecentMatchesPage />} />
                                     <Route path="/referee/:id" element={<RefereePage />} />
                                     <Route path="/match/:fixtureId" element={<MatchPage />} />

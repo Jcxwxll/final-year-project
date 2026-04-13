@@ -147,13 +147,6 @@ export default function BiasAnalysisPage() {
                                 <div className="baseline-value">{baseline.meanHomeCardPct.toFixed(1)}%</div>
                                 <div className="baseline-detail">σ = {baseline.stdHomeCardPct.toFixed(2)}</div>
                             </div>
-                            <div className="baseline-method">
-                                <div className="baseline-label">Method</div>
-                                <div className="baseline-method-text">
-                                    Bayesian shrinkage (k=10) + z-scores combined
-                                    via Euclidean distance, scaled to 0–10.
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </div>
