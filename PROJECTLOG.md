@@ -76,3 +76,12 @@
 - Built the Compare Referees page allowing side-by-side comparison of any two referees - each panel shows the avatar, bias donut, full stat breakdown with semantic colours, z-scores, and home/away split bar.
 - Added a centre divider with directional arrows pointing toward whichever referee has the higher value for each metric, with the absolute difference shown — useful for quickly identifying contrasts.
 - Updated the top nav with five items (Referees, Bias Analysis, Compare, Matches, Admin)
+- Added the Methodology page providing documentation of the bias index computation: the two underlying metrics, the Bayesian shrinkage formula, z-score interpretation, the Euclidean combination into the 0–10 index, and a limitations section.
+- Wrote 13 unit tests for the bias index pipeline using JUnit 5 and Mockito, organised into four nested groups covering edge cases, baseline computation, Bayesian shrinkage, and z-score/bias index correctness. 
+## Week 11 [w/c 13/04/2026]
+- Identified and fixed a performance regression in the sync pipeline: the fixture lookup query was re-enriching already-processed fixtures during incremental syncs. Adding a NOT EXISTS subquery against fixture_events cut Serie A re-sync time from over 5 minutes to under 1 minute.
+- Added CSV export buttons to the Bias Analysis leaderboard and Referee League Table, with each row carrying its own primary league (computed via correlated subquery) for offline analysis.
+- Updated the back-button behaviour on referee and match pages to use React Router's useNavigate(-1) instead of a hardcoded link to home, so users return to the actual previous page.
+- Dockerised the full stack with Dockerfiles for backend and frontend, plus a root docker-compose.yml orchestrating PostgreSQL, backend, and frontend with a DB dependency. The system can now be brought up with a single command.
+- Bundled a 28MB seeded database snapshot (seed.sql) auto-loaded by Postgres on first startup, so markers can evaluate the system end-to-end without needing an API-Football key. Includes two pre-seeded demo accounts.
+- Cleaned up the repo for submission: removed the hardcoded API key default from application.properties, removed a debug endpoint that exposed raw API responses without auth, regenerated the missing Maven wrapper files, moved the test class to the conventional src/test/java location, and tightened .gitignore.
