@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { getReferees, getRefereeStats, getLeagues, getSeasons, type RefereeStats, type RefereeSummary } from '../api/referee'
+import { downloadCsv } from '../lib/csvExport'
 
 /**
  * RefereeHub - the primary page of the application.
@@ -306,9 +307,52 @@ export default function RefereeHub() {
                     <div className="card" style={{ flex: 1 }}>
                         <div className="card-header">
                             <h2>Statistics</h2>
-                            {statsQ.isFetching && (
-                                <span style={{ fontSize: '0.6875rem', color: 'var(--accent)' }}>Refreshing…</span>
-                            )}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                {statsQ.isFetching && (
+                                    <span style={{ fontSize: '0.6875rem', color: 'var(--accent)' }}>Refreshing…</span>
+                                )}
+                                <button
+                                    className="btn btn-secondary btn-sm"
+                                    disabled={sortedStats.length === 0}
+                                    onClick={() => {
+                                        // Resolve the active league/season filter values for the CSV
+                                        const leagueName = league
+                                            ? (leaguesQ.data?.find(l => String(l.id) === league)?.name ?? `League ${league}`)
+                                            : 'All Leagues'
+                                        const seasonLabel = season
+                                            ? (seasonsQ.data?.find(s => String(s.year) === season)?.label ?? season)
+                                            : 'All Seasons'
+                                        const rows = sortedStats.map((r, i) => ({
+                                            rank: i + 1,
+                                            league: leagueName,
+                                            season: seasonLabel,
+                                            ...r,
+                                        }))
+                                        downloadCsv(
+                                            `referee-league-table-${new Date().toISOString().slice(0, 10)}`,
+                                            rows,
+                                            [
+                                                { header: 'Rank', value: r => r.rank },
+                                                { header: 'Primary League', value: r => r.primaryLeague ?? 'Unknown' },
+                                                { header: 'Season', value: r => r.season },
+                                                { header: 'Referee', value: r => r.refereeName },
+                                                { header: 'Matches', value: r => r.matches },
+                                                { header: 'Cards/Match', value: r => Number(r.cardsPerMatch).toFixed(3) },
+                                                { header: 'Fouls/Match', value: r => r.matches ? (r.totalFouls / r.matches).toFixed(3) : '0' },
+                                                { header: 'Total Cards', value: r => r.totalCards },
+                                                { header: 'Home Cards', value: r => r.homeCards },
+                                                { header: 'Away Cards', value: r => r.awayCards },
+                                                { header: 'Yellows', value: r => r.totalYellows },
+                                                { header: 'Reds', value: r => r.totalReds },
+                                                { header: 'Total Fouls', value: r => r.totalFouls },
+                                                { header: 'Penalties', value: r => r.penalties },
+                                            ]
+                                        )
+                                    }}
+                                >
+                                    ⬇ Export CSV
+                                </button>
+                            </div>
                         </div>
 
                         {statsQ.isLoading && <div className="empty-state">Loading statistics…</div>}

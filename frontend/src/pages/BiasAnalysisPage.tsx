@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getBiasIndex, getLeagues, getSeasons, type BiasIndexResult } from '../api/referee'
 import { BiasDonut, RefereeAvatar, zScoreClass, formatZScore } from '../components/RefereeVisuals'
+import { downloadCsv } from '../lib/csvExport'
 
 /**
  * BiasAnalysisPage
@@ -40,12 +41,54 @@ export default function BiasAnalysisPage() {
     return (
         <div>
             {/* ===== HEADER ===== */}
-            <div className="page-header">
-                <h1 className="page-title">Bias Analysis</h1>
-                <p className="page-subtitle">
-                    Referees ranked by statistical deviation from league norms,
-                    using z-scores with Bayesian shrinkage for small sample sizes.
-                </p>
+            <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
+                <div>
+                    <h1 className="page-title">Bias Analysis</h1>
+                    <p className="page-subtitle">
+                        Referees ranked by statistical deviation from league norms,
+                        using z-scores with Bayesian shrinkage for small sample sizes.
+                    </p>
+                </div>
+                <button
+                    className="btn btn-secondary btn-sm"
+                    disabled={referees.length === 0}
+                    onClick={() => {
+                        // Resolve the active league filter to a readable name for the CSV
+                        const leagueName = league
+                            ? (leaguesQ.data?.find(l => String(l.id) === league)?.name ?? `League ${league}`)
+                            : 'All Leagues'
+                        const seasonLabel = season
+                            ? (seasonsQ.data?.find(s => String(s.year) === season)?.label ?? season)
+                            : 'All Seasons'
+                        // Build rows with explicit rank, league, season fields for the CSV
+                        const rankedRows = referees.map((r, i) => ({
+                            rank: i + 1,
+                            league: leagueName,
+                            season: seasonLabel,
+                            ...r,
+                        }))
+                        downloadCsv(
+                            `bias-index-${new Date().toISOString().slice(0, 10)}`,
+                            rankedRows,
+                            [
+                                { header: 'Rank', value: r => r.rank },
+                                { header: 'Primary League', value: r => r.primaryLeague ?? 'Unknown' },
+                                { header: 'Season', value: r => r.season },
+                                { header: 'Referee', value: r => r.refereeName },
+                                { header: 'Matches', value: r => r.matches },
+                                { header: 'Cards/Match', value: r => r.cardsPerMatch },
+                                { header: 'Home Card %', value: r => r.homeCardPct },
+                                { header: 'Shrunk Cards/Match', value: r => r.shrunkCpm },
+                                { header: 'Shrunk Home Card %', value: r => r.shrunkHomeCardPct },
+                                { header: 'Cards/M Z-Score', value: r => r.cpmZScore },
+                                { header: 'Home % Z-Score', value: r => r.homeCardPctZScore },
+                                { header: 'Bias Index', value: r => r.biasIndex },
+                            ]
+                        )
+                    }}
+                >
+                    ⬇ Export CSV
+                </button>
             </div>
 
             {/* ===== FILTERS ===== */}

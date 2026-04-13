@@ -38,6 +38,7 @@ export type RefereeStats = {
     totalCards: number      // all cards combined
     cardsPerMatch: number   // totalCards / matches
     penalties: number
+    primaryLeague: string | null
 }
 
 // ======================== LOOKUP / FILTER DATA ========================
@@ -108,6 +109,7 @@ export type RefereeMatch = {
     homeReds: number
     awayReds: number
     penalties: number
+    primaryLeague: string | null
 }
 
 /** Fetch matches officiated by a referee, with optional league/season/team filters. */
@@ -136,6 +138,7 @@ export type RefereeTeamBreakdown = {
     cards: number           // yellows + reds
     cardsPerMatch: number   // cards / matches
     penalties: number
+    primaryLeague: string | null
 }
 
 /** Fetch the per-team breakdown for a referee. */
@@ -285,7 +288,8 @@ export type BiasIndexResult = {
     shrunkHomeCardPct: number    // After Bayesian shrinkage
     cpmZScore: number            // Std devs from league mean
     homeCardPctZScore: number    // Std devs from league mean
-    biasIndex: number            // Combined 0-10 index
+    biasIndex: number
+    primaryLeague: string | null
 }
 
 /** Full bias index response: per-referee results + league baseline. */
