@@ -1,0 +1,71 @@
+# ============================================================
+# Full-stack Docker Compose for the RefBias project.
+#
+# Run the entire system with: `docker compose up --build`
+# Then open http://localhost:5173
+#
+# Services:
+#   - db:       PostgreSQL 16 (persistent volume)
+#   - backend:  Spring Boot API on :8080
+#   - frontend: React app served via nginx on :5173
+#
+# Prerequisites:
+#   - Docker Desktop or Docker Engine with Compose v2
+#   - Set APISPORTS_KEY in a .env file next to this file (not needed if marking)
+# ============================================================
+
+services:
+  db:
+    image: postgres:16
+    container_name: refbias-db
+    environment:
+      POSTGRES_DB: refbias
+      POSTGRES_USER: refbias
+      POSTGRES_PASSWORD: refbias
+    ports:
+      - "5432:5432"
+    volumes:
+      - refbias_pg:/var/lib/postgresql/data
+      # Auto-load the seed dump on first database initialisation.
+      # Postgres runs any .sql file in this directory when the data
+      # volume is empty (i.e. first startup, or after `docker compose down -v`).
+      - ./seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U refbias -d refbias"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: refbias-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Override the default localhost datasource URL - inside the container
+      # network, the DB is reachable at the service name "db" instead.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/refbias
+      SPRING_DATASOURCE_USERNAME: refbias
+      SPRING_DATASOURCE_PASSWORD: refbias
+      # API-Football key read from the host's environment or .env file.
+      # Leave blank if you only want to browse the seeded data - sync
+      # operations will fail, but all read-only views work fine.
+      APISPORTS_KEY: ${APISPORTS_KEY:-}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: refbias-frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  refbias_pg:
