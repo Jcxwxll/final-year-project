@@ -10,4 +10,4 @@
 .env
 target/
 .idea/
-/.idea/
+**/.idea/
