@@ -2,7 +2,7 @@
 
 Final year project analysing potential bias in professional football refereeing across Europe's top five leagues, using statistical methods (z-scores with Bayesian shrinkage) combined with user voting and discussion.
 
-## For markers / examiners
+## For markers
 
 This project ships with a pre-loaded database snapshot (`seed.sql`) containing real match data synced from the API-Football external service. You do **not** need an API key to evaluate the system - everything is browsable out of the box.
 
@@ -12,7 +12,7 @@ Simply run:
 docker compose up --build
 ```
 
-…and open http://localhost:5173. The seeded data covers 2022-2026 from the top 5 leagues.
+and open http://localhost:5173. The seeded data covers 2022-2026 from the top 5 leagues.
 
 If you want to trigger a live sync yourself to demonstrate that feature, you'd need a free API-Football key (see the "Running with Docker" section below), but this is optional.
 
@@ -67,7 +67,7 @@ This is the simplest way to get the whole stack running locally.
 
 The data dump comes pre-loaded with two user accounts, one with admin access. The logins are:
 admin / admin123
-user / user123
+marker / marker123
 
 
 ### Stopping and cleaning up
