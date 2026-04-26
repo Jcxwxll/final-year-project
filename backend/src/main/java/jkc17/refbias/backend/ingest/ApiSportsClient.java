@@ -39,10 +39,11 @@ public class ApiSportsClient {
             @Value("${apisports.base-url}") String baseUrl,
             @Value("${apisports.key}") String apiKey
     ) {
-        // Fail-fast: prevent the app starting without a valid API key
-        if (apiKey == null || apiKey.isBlank()) {
-            throw new IllegalStateException("Missing APISPORTS_KEY (set env var or apisports.key)");
-        }
+    if (apiKey == null || apiKey.isBlank()) {
+        log.warn("APISPORTS_KEY is not set — data sync will be unavailable. "
+            + "Set the APISPORTS_KEY environment variable to enable synchronisation.");
+        apiKey = "not-configured";
+    }
 
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
