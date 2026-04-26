@@ -83,7 +83,7 @@ If you prefer a local dev setup:
 
 - **Backend**: install Java 17, PostgreSQL 16, then from `/backend` run `./mvnw spring-boot:run`
 - **Frontend**: install Node 20, then from `/frontend` run `npm install && npm run dev`
-- **Database**: see the original `backend/docker-compose.yml` for just the Postgres service
+- **Database**: see the original `docker-compose.yml` for just the Postgres service
 
 The Spring Boot app expects `APISPORTS_KEY` as an environment variable and a PostgreSQL instance at `localhost:5432` with database, user, and password all set to `refbias`.
 
@@ -98,6 +98,6 @@ mvn test -Dtest=RefereeAnalysisServiceTest
 
 ## Architecture
 
-- `backend/` — Spring Boot 3 / Java 17 with Flyway migrations, JPA, Spring Security (session auth + BCrypt)
+- `backend/` — Spring Boot 4 / Java 17 with Flyway migrations, JPA, Spring Security (session auth + BCrypt)
 - `frontend/` — React 18 / TypeScript / Vite / Tailwind with React Query
 - `docker-compose.yml` — full-stack orchestration with healthchecked DB dependency
